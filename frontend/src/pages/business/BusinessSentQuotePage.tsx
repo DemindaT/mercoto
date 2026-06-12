@@ -1,0 +1,60 @@
+import { Link, Navigate, useParams } from 'react-router-dom'
+import { ArrowLeft } from 'lucide-react'
+import { SentQuotePreview } from '../../components/business/quotes/SentQuotePreview'
+import { useApp } from '../../context/AppContext'
+import { useBusiness } from '../../context/BusinessContext'
+import { BUSINESS_DASHBOARD_PATH } from '../../data/business'
+import { isQuoteSent, mergePartnerQuotes } from '../../data/businessQuotes'
+import { mergeQuoteSources } from '../../lib/businessApiMappers'
+import '../../business/business-quotes.css'
+
+export function BusinessSentQuotePage() {
+  const { quoteId } = useParams<{ quoteId: string }>()
+  const { quotes } = useApp()
+  const { profile, quoteRequests } = useBusiness()
+
+  const businessId = profile?.id ?? ''
+  const allQuotes = mergeQuoteSources(quoteRequests, mergePartnerQuotes(quotes, businessId))
+  const quote = quoteId ? allQuotes.find((q) => q.id === quoteId) : undefined
+
+  if (!quote) {
+    return (
+      <div className="biz-quote-view-page">
+        <div className="biz-quote-view-page__bar">
+          <Link to={`${BUSINESS_DASHBOARD_PATH}/quotes`} className="biz-quotes__cta biz-quotes__cta--ghost">
+            <ArrowLeft className="h-4 w-4" aria-hidden />
+            Quotes
+          </Link>
+        </div>
+        <div className="biz-quotes__empty">
+          <p>Quote not found.</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (!isQuoteSent(quote.status)) {
+    return <Navigate to={`${BUSINESS_DASHBOARD_PATH}/quotes/${quote.id}/build`} replace />
+  }
+
+  return (
+    <div className="biz-quote-view-page">
+      <div className="biz-quote-view-page__bar">
+        <div>
+          <p className="biz-quote-builder-page__eyebrow">Sent quotation</p>
+          <p className="biz-quote-builder-page__title">{quote.vehicleLabel}</p>
+        </div>
+        <Link
+          to={`${BUSINESS_DASHBOARD_PATH}/quotes?quote=${quote.id}&filter=sent`}
+          className="biz-quotes__cta biz-quotes__cta--ghost"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden />
+          Back
+        </Link>
+      </div>
+      <div className="biz-quote-view-page__content">
+        <SentQuotePreview quote={quote} workshopName={profile?.name ?? quote.businessName} />
+      </div>
+    </div>
+  )
+}

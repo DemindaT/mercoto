@@ -1,0 +1,6 @@
+@Mercoto.Api_HostAddress = http://localhost:5168
+
+GET {{Mercoto.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

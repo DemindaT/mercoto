@@ -1,0 +1,12 @@
+.cursor/
+node_modules/
+dist/
+.env
+.env.local
+backend/appsettings.Development.json
+*.user
+*.suo
+bin/
+obj/
+.vs/
+.DS_Store
