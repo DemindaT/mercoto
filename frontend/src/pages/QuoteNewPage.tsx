@@ -6,7 +6,13 @@ import { useApp } from '../context/AppContext'
 import { useRequireAuth } from '../hooks/useRequireAuth'
 import { getBusinessDetail } from '../data/catalog'
 import { vehicleLabel } from '../data/vehicles'
-import { RECOMMENDED_BUSINESSES } from '../data/home'
+import { api } from '../api/client'
+import {
+  deleteCloudMedia,
+  filterCloudMediaUrls,
+  isCloudMediaUrl,
+  uploadPendingQuotePhoto,
+} from '../lib/cloudMedia'
 import {
   QUOTE_JOB_TYPES,
   type QuoteJobTypeId,
@@ -23,20 +29,38 @@ export function QuoteNewPage() {
   const authPath = `${location.pathname}${location.search}`
 
   const { ready } = useRequireAuth(authPath)
-  const { vehicles, addQuote, simulateQuoteBid } = useApp()
+  const { vehicles, user } = useApp()
   const navigate = useNavigate()
   const fileRef = useRef<HTMLInputElement>(null)
   const [step, setStep] = useState(0)
   const [jobType, setJobType] = useState<QuoteJobTypeId | ''>('')
-  const [businessId, setBusinessId] = useState<string>(
-    lockedBusinessId ?? RECOMMENDED_BUSINESSES[0]!.id,
-  )
+  const [businessId, setBusinessId] = useState<string>(lockedBusinessId ?? '')
+  const [marketplaceBusinesses, setMarketplaceBusinesses] = useState<
+    { id: string; name: string; imageUrl: string }[]
+  >([])
   const [description, setDescription] = useState('')
   const [vehicleId, setVehicleId] = useState(vehicles[0]?.id ?? '')
   const [photoUrls, setPhotoUrls] = useState<string[]>([])
+  const [uploadingPhotos, setUploadingPhotos] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
 
   useEffect(() => {
     if (lockedBusinessId) setBusinessId(lockedBusinessId)
+  }, [lockedBusinessId])
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const list = await api.businesses.recommended()
+        setMarketplaceBusinesses(list)
+        if (!lockedBusinessId && list[0]?.id) {
+          setBusinessId((current) => current || list[0]!.id)
+        }
+      } catch {
+        /* fallback to catalog detail below */
+      }
+    })()
   }, [lockedBusinessId])
 
   useEffect(() => {
@@ -47,41 +71,80 @@ export function QuoteNewPage() {
 
   if (!ready) return null
 
-  const business = getBusinessDetail(businessId)
+  const marketplaceBusiness = marketplaceBusinesses.find((b) => b.id === businessId)
+  const catalogBusiness = getBusinessDetail(businessId)
+  const business = marketplaceBusiness
+    ? {
+        id: marketplaceBusiness.id,
+        name: marketplaceBusiness.name,
+        imageUrl: marketplaceBusiness.imageUrl,
+      }
+    : catalogBusiness
   const garageLocked = !!lockedBusinessId && !!business
   const vehicle = vehicles.find((v) => v.id === vehicleId)
   const selectedJob = QUOTE_JOB_TYPES.find((t) => t.id === jobType)
 
   const onFiles = (files: FileList | null) => {
-    if (!files) return
+    if (!files || !user?.id) return
     const remaining = MAX_PHOTOS - photoUrls.length
-    const slice = Array.from(files).slice(0, remaining)
-    slice.forEach((file) => {
-      const url = URL.createObjectURL(file)
-      setPhotoUrls((prev) => (prev.length < MAX_PHOTOS ? [...prev, url] : prev))
-    })
+    const slice = Array.from(files)
+      .filter((f) => f.type.startsWith('image/'))
+      .slice(0, remaining)
+
+    void (async () => {
+      setUploadingPhotos(true)
+      try {
+        const uploaded: string[] = []
+        for (const file of slice) {
+          uploaded.push(await uploadPendingQuotePhoto(file, user.id))
+        }
+        setPhotoUrls((prev) => filterCloudMediaUrls([...prev, ...uploaded]))
+      } catch (err) {
+        console.error('[QuoteNewPage] photo upload failed', err)
+        setSubmitError('Photo upload failed. Check you are signed in and try again.')
+      } finally {
+        setUploadingPhotos(false)
+      }
+    })()
   }
 
   const removePhoto = (index: number) => {
-    setPhotoUrls((prev) => prev.filter((_, i) => i !== index))
+    const url = photoUrls[index]
+    void (async () => {
+      if (url && isCloudMediaUrl(url)) {
+        try {
+          await deleteCloudMedia(url)
+        } catch (err) {
+          console.error('[QuoteNewPage] photo delete failed', err)
+        }
+      }
+      setPhotoUrls((prev) => prev.filter((_, i) => i !== index))
+    })()
   }
 
   const submit = () => {
-    if (!business || !description.trim() || !vehicle || !jobType) return
-    const q = addQuote({
-      businessId: business.id,
-      businessName: business.name,
-      businessImageUrl: business.imageUrl,
-      vehicleLabel: vehicleLabel(vehicle),
-      jobType,
-      description: description.trim(),
-      photoUrls:
-        photoUrls.length > 0
-          ? photoUrls
-          : ['https://images.unsplash.com/photo-1625047509248-ec889cbff25f?w=800&q=80'],
-    })
-    setTimeout(() => simulateQuoteBid(q.id), 1500)
-    navigate(`/appointments?tab=quotations&quote=${q.id}`)
+    if (!business || !description.trim() || !vehicle || !jobType || submitting) return
+    const jobLabel = QUOTE_JOB_TYPES.find((t) => t.id === jobType)?.label ?? jobType
+
+    void (async () => {
+      setSubmitting(true)
+      setSubmitError(null)
+      try {
+        const created = await api.business.quotes.submit({
+          businessId: business.id,
+          vehicleLabel: vehicleLabel(vehicle),
+          description: `[${jobLabel}] ${description.trim()}`,
+          photoUrls: filterCloudMediaUrls(photoUrls),
+        })
+        navigate(`/appointments?tab=quotations&quote=${created.id}`)
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Could not submit quote'
+        setSubmitError(message)
+        console.error('[QuoteNewPage] submit failed', err)
+      } finally {
+        setSubmitting(false)
+      }
+    })()
   }
 
   const canNextStep = () => {
@@ -193,7 +256,10 @@ export function QuoteNewPage() {
                         {business.name}
                       </p>
                       <p className="quote-new-page__garage-meta mt-0.5 text-brand-gray-500">
-                        {business.venueType} · {business.location.split(',')[0]?.trim()}
+                        {catalogBusiness?.venueType ?? 'Garage'}
+                        {catalogBusiness?.location
+                          ? ` · ${catalogBusiness.location.split(',')[0]?.trim()}`
+                          : ''}
                       </p>
                     </div>
                   </div>
@@ -203,7 +269,7 @@ export function QuoteNewPage() {
                     value={businessId}
                     onChange={(e) => setBusinessId(e.target.value)}
                   >
-                    {RECOMMENDED_BUSINESSES.map((b) => (
+                    {marketplaceBusinesses.map((b) => (
                       <option key={b.id} value={b.id}>
                         {b.name}
                       </option>
@@ -302,11 +368,14 @@ export function QuoteNewPage() {
                 <button
                   type="button"
                   className="quote-new-page__btn btn-secondary w-full"
-                  disabled={photoUrls.length >= MAX_PHOTOS}
+                  disabled={photoUrls.length >= MAX_PHOTOS || uploadingPhotos}
                   onClick={() => fileRef.current?.click()}
                 >
-                  Upload photos
+                  {uploadingPhotos ? 'Uploading to cloud…' : 'Upload photos'}
                 </button>
+                {submitError && (
+                  <p className="mt-2 text-sm text-red-600">{submitError}</p>
+                )}
                 {photoUrls.length > 0 && (
                   <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
                     {photoUrls.map((url, i) => (
@@ -335,10 +404,10 @@ export function QuoteNewPage() {
                 <button
                   type="button"
                   className="quote-new-page__btn btn-primary flex-1"
-                  disabled={!description.trim() || !vehicle || !jobType}
+                  disabled={!description.trim() || !vehicle || !jobType || submitting}
                   onClick={submit}
                 >
-                  Request quote
+                  {submitting ? 'Submitting…' : 'Request quote'}
                 </button>
               </div>
             </>

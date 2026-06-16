@@ -8,6 +8,7 @@ import type { ComparePriority } from '../data/comparisonMatrix'
 import { COMPARE_GARAGE_COUNT, getComparisonMatrix } from '../data/comparisonMatrix'
 import { SERVICE_PACKAGES } from '../data/flows'
 import { RECOMMENDED_BUSINESSES } from '../data/home'
+import { LoadingScreen } from '../components/ui/LoadingScreen'
 
 type SetupStep = 'garages' | 'service'
 
@@ -52,9 +53,7 @@ export function ComparePage() {
   if (!ready) {
     return (
       <AccountLayout>
-        <div className="flex min-h-[40vh] items-center justify-center text-sm text-brand-gray-500">
-          Loading…
-        </div>
+        <LoadingScreen variant="consumer" />
       </AccountLayout>
     )
   }

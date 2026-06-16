@@ -4,6 +4,7 @@ import { ChevronRight, MapPin, Phone, Store } from 'lucide-react'
 import { api, type BusinessAccountDetail } from '../../api/client'
 import { BUSINESS_DASHBOARD_PATH } from '../../data/business'
 import { useBusinessSetup } from '../../context/BusinessSetupContext'
+import { LoadingScreen } from '../../components/ui/LoadingScreen'
 import '../../business/business-profile.css'
 
 function formatStoreAddress(store: BusinessAccountDetail): string {
@@ -62,7 +63,7 @@ export function BusinessStoresPage() {
         {error && <p className="biz-profile-page__error">{error}</p>}
 
         {loading ? (
-          <div className="biz-stores-page__state">Loading your stores…</div>
+          <LoadingScreen variant="business" inline fullScreen={false} />
         ) : stores.length === 0 ? (
           <div className="biz-stores-page__empty">
             <Store size={28} aria-hidden />
@@ -87,7 +88,15 @@ export function BusinessStoresPage() {
                 >
                   <div className="biz-store-card__media">
                     {coverPhoto ? (
-                      <img src={coverPhoto} alt="" className="biz-store-card__cover" />
+                      <img
+                        src={coverPhoto}
+                        alt=""
+                        className="biz-store-card__cover"
+                        loading="lazy"
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none'
+                        }}
+                      />
                     ) : (
                       <div className="biz-store-card__cover-fallback" aria-hidden>
                         {storeInitial(store.name)}

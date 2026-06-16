@@ -1,5 +1,4 @@
-import { useState } from 'react'
-import { ImageIcon } from 'lucide-react'
+import { CloudImage } from '../../ui/CloudImage'
 
 type Props = {
   photoUrls: string[]
@@ -8,30 +7,13 @@ type Props = {
 }
 
 function QuotePhoto({ url, index }: { url: string; index: number }) {
-  const [failed, setFailed] = useState(false)
-
-  if (failed) {
-    return (
-      <div className="biz-quotes__photo biz-quotes__photo--broken">
-        <ImageIcon className="h-6 w-6" strokeWidth={1.25} aria-hidden />
-        <span>Photo {index + 1}</span>
-      </div>
-    )
-  }
-
   return (
-    <a
-      href={url}
-      target="_blank"
-      rel="noreferrer"
-      className="biz-quotes__photo"
-    >
-      <img
+    <a href={url} target="_blank" rel="noreferrer" className="biz-quotes__photo">
+      <CloudImage
         src={url}
         alt={`Customer upload ${index + 1}`}
-        loading="lazy"
-        referrerPolicy="no-referrer"
-        onError={() => setFailed(true)}
+        className="h-full w-full object-cover"
+        fallbackClassName="biz-quotes__photo biz-quotes__photo--broken h-full w-full flex-col gap-1 text-xs"
       />
     </a>
   )

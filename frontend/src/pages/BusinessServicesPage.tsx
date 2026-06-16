@@ -10,6 +10,7 @@ import {
   type ServiceItem,
 } from '../data/catalog'
 import { bookPath } from '../lib/auth'
+import { LoadingScreen } from '../components/ui/LoadingScreen'
 
 function formatServiceDuration(minutes: number): string {
   if (minutes < 60) return `${minutes} mins`
@@ -87,9 +88,7 @@ export function BusinessServicesPage() {
 
   if (loading) {
     return (
-      <div className="business-services-page flex min-h-screen items-center justify-center">
-        <p className="text-sm text-brand-gray-500">Loading…</p>
-      </div>
+      <LoadingScreen variant="consumer" />
     )
   }
 

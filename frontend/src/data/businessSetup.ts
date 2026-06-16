@@ -237,7 +237,13 @@ export function normalizeBusinessSetupDraft(
   const district = base.district || ''
 
   let serviceCenterPhotoUrls = Array.isArray(base.serviceCenterPhotoUrls)
-    ? base.serviceCenterPhotoUrls.filter((url) => typeof url === 'string' && url.trim())
+    ? base.serviceCenterPhotoUrls.filter(
+        (url) =>
+          typeof url === 'string' &&
+          url.trim().startsWith('https://') &&
+          !url.startsWith('blob:') &&
+          !url.startsWith('data:'),
+      )
     : []
   const legacyUrl = raw.serviceCenterPhotoUrl?.trim()
   if (serviceCenterPhotoUrls.length === 0 && legacyUrl) {

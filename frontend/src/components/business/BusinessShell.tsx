@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { BUSINESS_NAV } from '../../data/business'
+import { useBusiness } from '../../context/BusinessContext'
+import { LoadingScreen } from '../ui/LoadingScreen'
 import { BusinessDashboardHeader } from './BusinessDashboardHeader'
 import { BusinessNavIcon } from './BusinessIcons'
 import '../../business/business-dashboard.css'
@@ -18,6 +20,8 @@ function BusinessRouteScroll() {
 }
 
 export function BusinessShell() {
+  const { loading } = useBusiness()
+
   return (
     <div className="business-theme business-shell">
       <aside className="biz-sidebar" aria-label="Business workspace">
@@ -48,6 +52,14 @@ export function BusinessShell() {
         <BusinessDashboardHeader />
         <main className="biz-content">
           <Outlet />
+          {loading ? (
+            <LoadingScreen
+              variant="business"
+              inline
+              fullScreen={false}
+              className="mercoto-loader--shell"
+            />
+          ) : null}
         </main>
       </div>
 

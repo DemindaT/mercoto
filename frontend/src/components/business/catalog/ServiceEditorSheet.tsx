@@ -60,8 +60,7 @@ export function ServiceEditorSheet({ open, mode, service, onClose, onSave, onDel
   const toast = useToast()
   const [visible, setVisible] = useState(false)
   const [name, setName] = useState('')
-  const [category, setCategory] = useState<ServiceCategoryId>('mechanic')
-  const [treatmentType, setTreatmentType] = useState('')
+  const [category, setCategory] = useState<ServiceCategoryId>('')
   const [priceType, setPriceType] = useState<ServicePriceType>('none')
   const [fixedPrice, setFixedPrice] = useState('')
   const [priceMin, setPriceMin] = useState('')
@@ -81,7 +80,6 @@ export function ServiceEditorSheet({ open, mode, service, onClose, onSave, onDel
     if (mode === 'edit' && service) {
       setName(service.name)
       setCategory(service.category)
-      setTreatmentType(service.treatmentType ?? service.name)
       setDurationMin(service.durationMin)
       const inferred =
         service.priceMin != null && service.priceMax != null && service.priceMin !== service.priceMax
@@ -97,8 +95,7 @@ export function ServiceEditorSheet({ open, mode, service, onClose, onSave, onDel
       setIncludes(service.includes?.length ? [...service.includes] : [])
     } else {
       setName('')
-      setCategory('mechanic')
-      setTreatmentType('')
+      setCategory(serviceCategories[0]?.id ?? '')
       setPriceType('none')
       setFixedPrice('')
       setPriceMin('')
@@ -111,7 +108,14 @@ export function ServiceEditorSheet({ open, mode, service, onClose, onSave, onDel
       cancelAnimationFrame(frame)
       document.documentElement.style.overflow = ''
     }
-  }, [open, mode, service])
+  }, [open, mode, service, serviceCategories])
+
+  useEffect(() => {
+    if (!open || mode !== 'add' || serviceCategories.length === 0) return
+    setCategory((current) =>
+      serviceCategories.some((c) => c.id === current) ? current : serviceCategories[0].id,
+    )
+  }, [open, mode, serviceCategories])
 
   useEffect(() => {
     if (!open) return
@@ -141,9 +145,15 @@ export function ServiceEditorSheet({ open, mode, service, onClose, onSave, onDel
       })
       return
     }
+    if (serviceCategories.length === 0) {
+      toast.error('No service categories', {
+        message: 'Add a service category before creating a service.',
+      })
+      return
+    }
     if (!category || !serviceCategories.some((c) => c.id === category)) {
       toast.error('Select a category', {
-        message: 'Choose a menu category for this service.',
+        message: 'Choose a service category for this service.',
       })
       return
     }
@@ -162,7 +172,6 @@ export function ServiceEditorSheet({ open, mode, service, onClose, onSave, onDel
     onSave({
       name: name.trim(),
       category,
-      treatmentType: treatmentType.trim() || name.trim(),
       includes: normalizedIncludes.length > 0 ? normalizedIncludes : undefined,
       durationMin,
       ...buildPriceFields(priceType, fixedPrice, priceMin, priceMax),
@@ -239,40 +248,32 @@ export function ServiceEditorSheet({ open, mode, service, onClose, onSave, onDel
               />
             </div>
 
-            <div className="biz-service-sheet__row biz-service-sheet__row--compact">
-              <div className="biz-service-sheet__field">
-                <label htmlFor="svc-category">Menu category</label>
-                <div className="biz-service-sheet__select-wrap">
-                  <span
-                    className="biz-service-sheet__cat-dot"
-                    style={{ background: serviceCategoryColor(category) }}
-                    aria-hidden
-                  />
-                  <select
-                    id="svc-category"
-                    className="biz-service-sheet__select"
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value as ServiceCategoryId)}
-                  >
-                    {serviceCategories.map((c) => (
+            <div className="biz-service-sheet__field">
+              <label htmlFor="svc-category">Service category</label>
+              <div className="biz-service-sheet__select-wrap">
+                <span
+                  className="biz-service-sheet__cat-dot"
+                  style={{ background: serviceCategoryColor(category) }}
+                  aria-hidden
+                />
+                <select
+                  id="svc-category"
+                  className="biz-service-sheet__select"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value as ServiceCategoryId)}
+                  disabled={serviceCategories.length === 0}
+                >
+                  {serviceCategories.length === 0 ? (
+                    <option value="">No categories yet</option>
+                  ) : (
+                    serviceCategories.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.label}
                       </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="biz-service-sheet__select-icon" aria-hidden />
-                </div>
-              </div>
-
-              <div className="biz-service-sheet__field">
-                <label htmlFor="svc-type">Service type</label>
-                <input
-                  id="svc-type"
-                  className="biz-service-sheet__input"
-                  value={treatmentType}
-                  onChange={(e) => setTreatmentType(e.target.value)}
-                  placeholder={name.trim() || 'Same as service name'}
-                />
+                    ))
+                  )}
+                </select>
+                <ChevronDown className="biz-service-sheet__select-icon" aria-hidden />
               </div>
             </div>
           </section>

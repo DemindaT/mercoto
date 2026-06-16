@@ -7,7 +7,7 @@ import { BusinessStarRating } from './BusinessStarRating'
 
 type Props = {
   business: BusinessDetail
-  /** @deprecated kept for call-site compat; unused in Fresha-style card */
+  /** @deprecated kept for call-site compat; unused in Mercoto card */
   serviceCount?: number
   className?: string
 }

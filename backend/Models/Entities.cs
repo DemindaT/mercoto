@@ -15,6 +15,13 @@ public enum BusinessRole
     Staff = 2,
 }
 
+public enum MembershipRequestStatus
+{
+    Pending = 0,
+    Accepted = 1,
+    Declined = 2,
+}
+
 public enum AppointmentStatus
 {
     Booked = 0,
@@ -159,6 +166,26 @@ public sealed class BusinessMembership
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 }
 
+public sealed class BusinessMembershipRequest
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid BusinessId { get; set; }
+    public Business Business { get; set; } = null!;
+
+    public Guid UserId { get; set; }
+    public AppUser User { get; set; } = null!;
+
+    [MaxLength(500)]
+    public string Message { get; set; } = string.Empty;
+
+    public MembershipRequestStatus Status { get; set; } = MembershipRequestStatus.Pending;
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime? ReviewedAtUtc { get; set; }
+
+    public Guid? ReviewedByUserId { get; set; }
+    public AppUser? ReviewedByUser { get; set; }
+}
+
 public sealed class BusinessServiceCategory
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -286,6 +313,9 @@ public sealed class BusinessQuote
     public decimal? EstimateMin { get; set; }
     public decimal? EstimateMax { get; set; }
 
+    /// <summary>JSON array of quote proof / damage photo URLs.</summary>
+    public string PhotoUrlsJson { get; set; } = "[]";
+
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
 
@@ -362,5 +392,39 @@ public sealed class BusinessNotification
     public string? LinkPath { get; set; }
 
     public bool IsRead { get; set; }
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>
+/// Generic cloud media record for features that need flexible attachments
+/// (triage proofs, vehicle damage photos, future modules).
+/// </summary>
+public sealed class MediaAttachment
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+
+    public Guid? UserId { get; set; }
+    public AppUser? User { get; set; }
+
+    public Guid? BusinessId { get; set; }
+    public Business? Business { get; set; }
+
+    [MaxLength(40)]
+    public string EntityType { get; set; } = string.Empty;
+
+    public Guid EntityId { get; set; }
+
+    [MaxLength(80)]
+    public string FieldKey { get; set; } = string.Empty;
+
+    [MaxLength(2048)]
+    public string PublicUrl { get; set; } = string.Empty;
+
+    [MaxLength(512)]
+    public string StoragePath { get; set; } = string.Empty;
+
+    [MaxLength(120)]
+    public string Bucket { get; set; } = string.Empty;
+
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 }

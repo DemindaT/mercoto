@@ -1,29 +1,65 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Search } from 'lucide-react'
+import { api } from '../../api/client'
 import { BusinessJoinShell } from '../../components/business-join/BusinessJoinShell'
+import { useToast } from '../../components/ui/ToastProvider'
 import {
   FOR_BUSINESS_CHOOSE_PATH,
   setBusinessAccountChoice,
 } from '../../lib/businessAccount'
-import {
-  JOIN_REQUEST_MESSAGE_MAX,
-  searchJoinableBusinesses,
-  type JoinableBusiness,
-} from '../../data/businessJoin'
+import { JOIN_REQUEST_MESSAGE_MAX, type JoinableBusiness } from '../../data/businessJoin'
 import { useRequireAuth } from '../../hooks/useRequireAuth'
 import '../../business-setup/business-setup.css'
 
 export function ForBusinessJoinPage() {
   const navigate = useNavigate()
+  const toast = useToast()
   const { ready } = useRequireAuth('/for-business/join')
   const [step, setStep] = useState(1)
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<JoinableBusiness | null>(null)
   const [message, setMessage] = useState('')
   const [sent, setSent] = useState(false)
+  const [results, setResults] = useState<JoinableBusiness[]>([])
+  const [searching, setSearching] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
 
-  const results = useMemo(() => searchJoinableBusinesses(query), [query])
+  useEffect(() => {
+    if (!ready) return
+
+    const trimmed = query.trim()
+    if (!trimmed) {
+      setResults([])
+      setSearching(false)
+      return
+    }
+
+    setSearching(true)
+    const timer = window.setTimeout(() => {
+      void api.businesses
+        .list({ q: trimmed })
+        .then((list) =>
+          setResults(
+            list.map((b) => ({
+              id: b.id,
+              name: b.name,
+              location: b.location,
+              imageUrl: b.imageUrl,
+              rating: b.rating,
+              reviewCount: b.reviewCount,
+            })),
+          ),
+        )
+        .catch((err) => {
+          console.error('[ForBusinessJoinPage] search failed:', err)
+          setResults([])
+        })
+        .finally(() => setSearching(false))
+    }, 280)
+
+    return () => window.clearTimeout(timer)
+  }, [query, ready])
 
   if (!ready) return null
 
@@ -31,13 +67,25 @@ export function ForBusinessJoinPage() {
     navigate(FOR_BUSINESS_CHOOSE_PATH)
   }
 
-  const onContinue = () => {
+  const onContinue = async () => {
     if (step === 1) {
       if (!selected) return
       setStep(2)
       return
     }
-    setSent(true)
+    if (!selected) return
+
+    setSubmitting(true)
+    try {
+      await api.business.team.submitRequest(selected.id, message.trim())
+      setSent(true)
+    } catch (err) {
+      toast.error('Could not send request', {
+        message: err instanceof Error ? err.message : 'Please try again.',
+      })
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   const onBack = () => {
@@ -71,8 +119,8 @@ export function ForBusinessJoinPage() {
       onContinue={onContinue}
       onBack={step > 1 ? onBack : undefined}
       onClose={onClose}
-      continueDisabled={step === 1 && !selected}
-      continueLabel={step === 1 ? 'Continue' : 'Send request'}
+      continueDisabled={(step === 1 && !selected) || submitting}
+      continueLabel={step === 1 ? 'Continue' : submitting ? 'Sending…' : 'Send request'}
     >
       {step === 1 ? (
         <div className="bs-join__step">
@@ -93,7 +141,11 @@ export function ForBusinessJoinPage() {
           </label>
 
           <ul className="bs-join__results" role="listbox" aria-label="Businesses">
-            {results.length === 0 ? (
+            {searching ? (
+              <li className="bs-join__empty">Searching…</li>
+            ) : !query.trim() ? (
+              <li className="bs-join__empty">Type a business name to search Mercoto.</li>
+            ) : results.length === 0 ? (
               <li className="bs-join__empty">No businesses match your search. Try another name.</li>
             ) : (
               results.map((business) => {

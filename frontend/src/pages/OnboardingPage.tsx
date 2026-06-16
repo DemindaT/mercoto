@@ -7,6 +7,7 @@ import { useApp } from '../context/AppContext'
 import { useRequireAuth } from '../hooks/useRequireAuth'
 import { useLicensePlateVerify } from '../hooks/useLicensePlateVerify'
 import { requiresVehicleOnboarding } from '../lib/onboarding'
+import { LoadingScreen } from '../components/ui/LoadingScreen'
 
 export function OnboardingPage() {
   const { ready } = useRequireAuth('/onboarding')
@@ -28,9 +29,7 @@ export function OnboardingPage() {
   if (!ready) {
     return (
       <PageLayout hideFooter>
-        <div className="flex min-h-[50vh] items-center justify-center text-sm text-brand-gray-500">
-          Loading…
-        </div>
+        <LoadingScreen variant="consumer" />
       </PageLayout>
     )
   }

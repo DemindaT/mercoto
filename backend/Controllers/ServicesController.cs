@@ -5,7 +5,7 @@ using Mercoto.Api.Models;
 namespace Mercoto.Api.Controllers;
 
 [ApiController]
-[AllowAnonymous]
+[Authorize]
 [Route("api/[controller]")]
 public class ServicesController : ControllerBase
 {

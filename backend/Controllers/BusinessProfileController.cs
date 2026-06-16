@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Mercoto.Api.Data;
 using Mercoto.Api.Models;
 using Mercoto.Api.Services;
@@ -47,7 +48,8 @@ public sealed class UpdateBusinessProfileRequest
 [Route("api/business/{businessId:guid}/profile")]
 public class BusinessProfileController(
     AppDbContext db,
-    IBusinessAccessService accessService) : ControllerBase
+    IBusinessAccessService accessService,
+    IOptions<MercotoSupabaseOptions> supabaseOptions) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<object>> Get(Guid businessId, CancellationToken ct)
@@ -78,7 +80,9 @@ public class BusinessProfileController(
             website = business.Website,
             primaryCategoryId = business.PrimaryCategory,
             relatedCategoryIds = BusinessMappingExtensions.DeserializeIncludes(business.RelatedCategoriesJson),
-            photoUrls = BusinessMappingExtensions.DeserializeIncludes(business.PhotoUrlsJson),
+            photoUrls = MediaUrlHelper.NormalizePhotoUrls(
+                BusinessMappingExtensions.DeserializeIncludes(business.PhotoUrlsJson),
+                supabaseOptions.Value),
             openingHours = OpeningHoursSerializer.Deserialize(business.OpeningHoursJson),
             serviceBayCount = business.ServiceBayCount,
             createdAtUtc = business.CreatedAtUtc,
@@ -160,7 +164,9 @@ public class BusinessProfileController(
             website = business.Website,
             primaryCategoryId = business.PrimaryCategory,
             relatedCategoryIds = BusinessMappingExtensions.DeserializeIncludes(business.RelatedCategoriesJson),
-            photoUrls = BusinessMappingExtensions.DeserializeIncludes(business.PhotoUrlsJson),
+            photoUrls = MediaUrlHelper.NormalizePhotoUrls(
+                BusinessMappingExtensions.DeserializeIncludes(business.PhotoUrlsJson),
+                supabaseOptions.Value),
             openingHours = OpeningHoursSerializer.Deserialize(business.OpeningHoursJson),
             serviceBayCount = business.ServiceBayCount,
         });

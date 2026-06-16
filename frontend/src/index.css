@@ -1,9 +1,10 @@
 @import "tailwindcss";
-@import "./fonts/roobert.css";
+/* Roobert: uncomment when licensed .woff2 files are in public/fonts/ */
+/* @import "./fonts/roobert.css"; */
 @import "./sell-parts/sell-parts.css";
 
 @theme {
-  --font-sans: "Roobert", "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
 
   --color-brand-black: #0b1c30;
   --color-brand-primary: #070738;
@@ -52,12 +53,23 @@ body,
   font-family: var(--font-sans);
 }
 
+#root {
+  display: block;
+  width: 100%;
+  min-height: 100%;
+}
+
 body {
   color: var(--color-brand-black);
   background: #ffffff;
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
+}
+
+html[data-theme='business'] body {
+  color: #ffffff;
+  background: var(--mercoto-business-bg, #050505);
 }
 
 button,
@@ -762,7 +774,7 @@ select {
   min-height: 0;
 }
 
-/* ——— Activity page (Fresha-style) ——— */
+/* ——— Activity page (Mercoto) ——— */
 .activity-shell {
   width: 100%;
   min-width: 0;
@@ -840,7 +852,7 @@ select {
   padding-bottom: 0.25rem;
 }
 
-/* Single-card activity preview (Fresha reference) */
+/* Single-card activity preview (design reference) */
 .activity-preview-card {
   overflow: hidden;
   border: 1px solid var(--activity-border);
@@ -2903,7 +2915,7 @@ select {
   background: var(--color-brand-gray-100);
 }
 
-/* Profile page — Fresha-style two-column cards */
+/* Profile page — Mercoto two-column cards */
 .profile-page__title {
   margin-bottom: 1.5rem;
   font-size: 1.75rem;
@@ -4009,7 +4021,7 @@ select {
   border-color: #070738 !important;
 }
 
-/* Max price slider — Fresha-style purple track */
+/* Max price slider — Mercoto purple track */
 .filter-price-slider input[type='range'] {
   -webkit-appearance: none;
   appearance: none;
@@ -4284,7 +4296,7 @@ select {
     box-shadow: var(--shadow-search);
   }
 
-  /* Home search — Fresha-style gradient border + colorful glow */
+  /* Home search — Mercoto gradient border + colorful glow */
   .search-bar-glow {
     position: relative;
     border-radius: 1.25rem;
@@ -4556,7 +4568,7 @@ select {
     }
   }
 
-  /* Business profile — Fresha-style booking card */
+  /* Business profile — Mercoto booking card */
   .business-booking-card {
     --bbc-link: #5d5fef;
     --bbc-featured-bg: #f0efff;
@@ -4848,7 +4860,7 @@ select {
     }
   }
 
-  /* Business profile — mobile (Fresha-style) */
+  /* Business profile — mobile (Mercoto) */
   .bp-mobile {
     --bp-link: #6b4eff;
     --bp-topbar-h: 3.25rem;
@@ -5190,7 +5202,7 @@ select {
     }
   }
 
-  /* Business — select all services (Fresha-style) */
+  /* Business — select all services (Mercoto) */
   .business-services-page {
     min-height: 100dvh;
     background: var(--bp-ash-surface);
@@ -5594,7 +5606,7 @@ select {
 }
 
 /*
- * Home page cards — match Fresha reference:
+ * Home page cards — match design reference:
  * Row 1: garage name + discount/rating bold, dark
  * Row 2–3: location + details regular, grey
  * Image badge: medium weight (not heavy bold)

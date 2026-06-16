@@ -47,6 +47,14 @@
 @media (min-width: 1024px) {
   .biz-sidebar {
     display: flex;
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 }
 
@@ -116,6 +124,7 @@
 
 /* Main */
 .biz-main {
+  position: relative;
   display: flex;
   min-width: 0;
   flex: 1;
@@ -449,6 +458,7 @@
 }
 
 .biz-content {
+  position: relative;
   flex: 1;
   padding: 1.25rem 1rem 2.5rem;
 }

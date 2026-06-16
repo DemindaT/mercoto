@@ -15,7 +15,9 @@ export function BusinessSentQuotePage() {
 
   const businessId = profile?.id ?? ''
   const allQuotes = mergeQuoteSources(quoteRequests, mergePartnerQuotes(quotes, businessId))
-  const quote = quoteId ? allQuotes.find((q) => q.id === quoteId) : undefined
+  const quote = quoteId
+    ? allQuotes.find((q) => q.id === quoteId && q.businessId === businessId)
+    : undefined
 
   if (!quote) {
     return (

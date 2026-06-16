@@ -12,6 +12,7 @@ import {
   type SearchFiltersState,
 } from '../lib/searchFilters'
 import { searchBusinesses } from '../data/catalog'
+import { LoadingScreen } from '../components/ui/LoadingScreen'
 
 export function SearchPage() {
   const [params] = useSearchParams()
@@ -85,7 +86,7 @@ export function SearchPage() {
         </div>
 
         {loading ? (
-          <p className="text-brand-gray-500">Searching…</p>
+          <LoadingScreen variant="consumer" inline fullScreen={false} />
         ) : filtered.length === 0 ? (
           <div className="empty-state">
             <p className="text-lg font-semibold text-brand-black">No venues found</p>

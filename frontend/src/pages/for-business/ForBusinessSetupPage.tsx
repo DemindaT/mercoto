@@ -8,6 +8,7 @@ import { BusinessSetupReferralSource } from '../../components/business-setup/Bus
 import { BusinessSetupServiceCenterPhoto } from '../../components/business-setup/BusinessSetupServiceCenterPhoto'
 import { BusinessSetupVenueLocation } from '../../components/business-setup/BusinessSetupVenueLocation'
 import { OpeningHoursSelector } from '../../components/business/OpeningHoursSelector'
+import { LoadingScreen } from '../../components/ui/LoadingScreen'
 import { useBusinessSetup } from '../../context/BusinessSetupContext'
 import {
   BUSINESS_SETUP_STEP_COUNT,
@@ -88,8 +89,8 @@ export function ForBusinessSetupPage() {
 
   if (!ready) {
     return (
-      <div className="bs-setup flex min-h-screen items-center justify-center">
-        <p className="text-sm text-zinc-400">Loading…</p>
+      <div className="bs-setup">
+        <LoadingScreen variant="business" />
       </div>
     )
   }

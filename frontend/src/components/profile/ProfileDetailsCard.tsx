@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { PencilIcon } from '../icons'
 import type { UserProfile } from '../../data/catalog'
+import { uploadUserAvatar } from '../../lib/cloudMedia'
 import { displayProfileValue, getNameParts, getProfileInitial } from '../../lib/profile'
 
 type Props = {
   user: UserProfile
   onSave: (patch: Partial<UserProfile>) => void
+  onAvatarUploaded?: (avatarUrl: string) => void
   /** Omit avatar + name block when the parent renders its own hero */
   showIdentity?: boolean
   className?: string
@@ -36,11 +38,14 @@ function toFormState(user: UserProfile): FormState {
 export function ProfileDetailsCard({
   user,
   onSave,
+  onAvatarUploaded,
   showIdentity = true,
   className = '',
   variant = 'default',
 }: Props) {
+  const avatarInputRef = useRef<HTMLInputElement>(null)
   const [editing, setEditing] = useState(false)
+  const [avatarUploading, setAvatarUploading] = useState(false)
   const [form, setForm] = useState<FormState>(() => toFormState(user))
 
   useEffect(() => {
@@ -142,17 +147,43 @@ export function ProfileDetailsCard({
 
       {showIdentity && (
         <div className="profile-card__identity">
+          <input
+            ref={avatarInputRef}
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              e.target.value = ''
+              if (!file || !user.id) return
+              void (async () => {
+                setAvatarUploading(true)
+                try {
+                  const url = await uploadUserAvatar(file, user.id)
+                  onAvatarUploaded?.(url)
+                  onSave({ avatarUrl: url })
+                } catch (err) {
+                  console.error('[ProfileDetailsCard] avatar upload failed', err)
+                } finally {
+                  setAvatarUploading(false)
+                }
+              })()
+            }}
+          />
           <div className="profile-avatar-wrap">
-            <div className="profile-avatar-fallback" aria-hidden>
-              {getProfileInitial(user)}
-            </div>
+            {user.avatarUrl ? (
+              <img src={user.avatarUrl} alt="" className="profile-avatar-image" />
+            ) : (
+              <div className="profile-avatar-fallback" aria-hidden>
+                {getProfileInitial(user)}
+              </div>
+            )}
             <button
               type="button"
               className="profile-avatar-edit"
               aria-label="Change profile photo"
-              onClick={() => {
-                /* Demo: photo upload not wired */
-              }}
+              disabled={avatarUploading}
+              onClick={() => avatarInputRef.current?.click()}
             >
               <PencilIcon className="h-3.5 w-3.5 text-brand-gray-600" />
             </button>

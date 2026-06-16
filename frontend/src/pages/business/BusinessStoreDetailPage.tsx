@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, Clock, ImageIcon, LayoutGrid, MapPin, Store } from 'lucide-react'
-import { api } from '../../api/client'
+import { api, ApiError } from '../../api/client'
+import { useBusinessTenantGuard } from '../../hooks/useBusinessTenantGuard'
+import { LoadingScreen } from '../../components/ui/LoadingScreen'
 import { OpeningHoursSelector } from '../../components/business/OpeningHoursSelector'
 import { BusinessProfileCategoryGrid } from '../../components/business/profile/BusinessProfileCategoryGrid'
 import { BusinessProfilePhotoGallery } from '../../components/business/profile/BusinessProfilePhotoGallery'
@@ -19,6 +21,7 @@ import '../../business/business-profile.css'
 export function BusinessStoreDetailPage() {
   const { storeId } = useParams<{ storeId: string }>()
   const { profile: setupProfile, saveProfile } = useBusinessSetup()
+  const { checking: checkingAccess, allowed: hasAccess } = useBusinessTenantGuard(storeId)
   const toast = useToast()
   const [form, setForm] = useState<BusinessSetupDraft>(EMPTY_BUSINESS_SETUP)
   const [loading, setLoading] = useState(true)
@@ -26,21 +29,23 @@ export function BusinessStoreDetailPage() {
   const [categoryError, setCategoryError] = useState('')
 
   useEffect(() => {
-    if (!storeId) return
+    if (!storeId || !hasAccess) return
+
+    setForm(normalizeBusinessSetupDraft(EMPTY_BUSINESS_SETUP))
 
     let cancelled = false
 
     const loadStore = async () => {
       setLoading(true)
 
-      const localBase =
-        setupProfile?.id === storeId
-          ? normalizeBusinessSetupDraft(setupProfile)
-          : normalizeBusinessSetupDraft(EMPTY_BUSINESS_SETUP)
-
       try {
         const remote = await api.business.getProfile(storeId)
         if (cancelled) return
+
+        const localBase =
+          setupProfile?.id === storeId
+            ? normalizeBusinessSetupDraft(setupProfile)
+            : normalizeBusinessSetupDraft(EMPTY_BUSINESS_SETUP)
 
         setForm(
           normalizeBusinessSetupDraft({
@@ -65,10 +70,16 @@ export function BusinessStoreDetailPage() {
       } catch (err) {
         console.error('[BusinessStoreDetailPage] Failed to load store:', err)
         if (!cancelled) {
-          toast.error('Could not load store details', {
-            message: err instanceof Error ? err.message : 'Please try again.',
-          })
-          setForm(localBase)
+          if (err instanceof ApiError && err.status === 403) {
+            toast.error('Access denied', {
+              message: 'You do not have permission to view this store.',
+            })
+          } else {
+            toast.error('Could not load store details', {
+              message: err instanceof Error ? err.message : 'Please try again.',
+            })
+          }
+          setForm(normalizeBusinessSetupDraft(EMPTY_BUSINESS_SETUP))
         }
       } finally {
         if (!cancelled) setLoading(false)
@@ -79,7 +90,7 @@ export function BusinessStoreDetailPage() {
     return () => {
       cancelled = true
     }
-  }, [storeId, setupProfile])
+  }, [storeId, setupProfile, hasAccess])
 
   const patch = (next: Partial<BusinessSetupDraft>) => {
     setForm((prev) => ({ ...prev, ...next }))
@@ -132,6 +143,12 @@ export function BusinessStoreDetailPage() {
           </Link>
         </div>
       </div>
+    )
+  }
+
+  if (checkingAccess || !hasAccess) {
+    return (
+      <LoadingScreen variant="business" />
     )
   }
 
@@ -304,6 +321,7 @@ export function BusinessStoreDetailPage() {
                 </div>
               </div>
               <BusinessProfilePhotoGallery
+                businessId={storeId}
                 photoUrls={form.serviceCenterPhotoUrls}
                 onChange={(serviceCenterPhotoUrls) => patch({ serviceCenterPhotoUrls })}
               />

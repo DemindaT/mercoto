@@ -35,6 +35,7 @@ import { ClientSummaryReportDetailPage } from './pages/business/reports/ClientSu
 import { ClientInsightsReportDetailPage } from './pages/business/reports/ClientInsightsReportDetailPage'
 import { BusinessAppointmentsPage } from './pages/business/BusinessAppointmentsPage'
 import { BusinessStoresPage } from './pages/business/BusinessStoresPage'
+import { BusinessMembersPage } from './pages/business/BusinessMembersPage'
 import { BusinessStoreDetailPage } from './pages/business/BusinessStoreDetailPage'
 import { BusinessAccountPage } from './pages/business/BusinessAccountPage'
 import { BusinessMessagingPage } from './pages/business/BusinessMessagingPage'
@@ -71,17 +72,15 @@ import { SellPartsCheckoutPage } from './pages/sell-parts/SellPartsCheckoutPage'
 import { SellPartsCreatePage } from './pages/sell-parts/SellPartsCreatePage'
 import { SellPartsStoreSetupPage } from './pages/sell-parts/SellPartsStoreSetupPage'
 import { SellPartsWelcomePage } from './pages/sell-parts/SellPartsWelcomePage'
+import { DocumentThemeSync } from './components/DocumentThemeSync'
+import { LoadingScreen } from './components/ui/LoadingScreen'
 
 /** Bare URL: signed-in users see the marketplace home; visitors see the business home page. */
 function RootRoute() {
   const { isAuthenticated, authHydrated } = useApp()
 
   if (!authHydrated) {
-    return (
-      <div className="flex min-h-screen items-center justify-center text-sm text-brand-gray-500">
-        Loading…
-      </div>
-    )
+    return <LoadingScreen variant="consumer" />
   }
 
   if (!isAuthenticated) {
@@ -136,6 +135,7 @@ function AppRoutes() {
               <Route path="marketing" element={<Navigate to="appointments" replace />} />
               <Route path="stores" element={<BusinessStoresPage />} />
               <Route path="stores/:storeId" element={<BusinessStoreDetailPage />} />
+              <Route path="members" element={<BusinessMembersPage />} />
               <Route path="account" element={<BusinessAccountPage />} />
               <Route path="messages" element={<BusinessMessagingPage />} />
               <Route path="profile" element={<Navigate to="stores" replace />} />
@@ -198,6 +198,7 @@ function App() {
   return (
     <GoogleOAuthProvider clientId={googleClientId}>
       <BrowserRouter>
+        <DocumentThemeSync />
         <ToastProvider>
           <AppProvider>
             <BusinessSetupProvider>

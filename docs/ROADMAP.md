@@ -1,4 +1,4 @@
-# Mercoto product roadmap (Fresha-inspired)
+# Mercoto product roadmap
 
 Actionable next steps mapped to frontend routes and backend modules.
 

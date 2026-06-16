@@ -9,6 +9,7 @@ import {
 import { BUSINESS_DASHBOARD_PATH } from '../../../data/business'
 import { formatChatTime, formatMessageTime, dayLabel } from '../../../lib/chat'
 import { useBusiness } from '../../../context/BusinessContext'
+import { LoadingScreen } from '../../ui/LoadingScreen'
 
 function clientInitials(name: string): string {
   return name
@@ -259,7 +260,9 @@ export function BusinessChatInbox({ businessName }: Props) {
         </div>
         <ul className="biz-chat__threads">
           {loading ? (
-            <li className="biz-chat__threads-empty">Loading conversations…</li>
+            <li className="biz-chat__threads-loading">
+              <LoadingScreen variant="business" inline compact fullScreen={false} />
+            </li>
           ) : error ? (
             <li className="biz-chat__threads-empty">{error}</li>
           ) : filtered.length === 0 ? (

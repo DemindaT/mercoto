@@ -723,29 +723,35 @@
 
 .biz-service-sheet__panel {
   position: fixed;
-  top: var(--sheet-gap);
-  right: var(--sheet-gap);
-  bottom: calc(var(--sheet-gap) + env(safe-area-inset-bottom, 0px));
-  left: var(--sheet-gap);
+  top: 50%;
+  left: 50%;
+  right: auto;
+  bottom: auto;
   z-index: 1;
   display: flex;
   flex-direction: column;
-  width: auto;
+  width: calc(100% - var(--sheet-gap) * 2);
   height: auto;
-  max-height: none;
+  max-height: calc(
+    100dvh - var(--sheet-gap) * 2 - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
+  );
   padding-bottom: 0;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 1.25rem;
   background: linear-gradient(180deg, #141418 0%, #0a0a0c 100%);
   box-shadow: 0 8px 40px rgba(0, 0, 0, 0.35);
-  transform: translateY(calc(100% + var(--sheet-gap)));
-  transition: transform 0.36s cubic-bezier(0.32, 0.72, 0, 1);
+  opacity: 0;
+  transform: translate(-50%, calc(-50% + 1.25rem));
+  transition:
+    transform 0.36s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.28s ease;
   overflow: hidden;
   box-sizing: border-box;
 }
 
 .biz-service-sheet--visible .biz-service-sheet__panel {
-  transform: translateY(0);
+  opacity: 1;
+  transform: translate(-50%, -50%);
 }
 
 @media (min-width: 640px) {
@@ -754,14 +760,7 @@
   }
 
   .biz-service-sheet__panel {
-    left: 50%;
-    right: auto;
     width: min(44rem, calc(100% - var(--sheet-gap) * 2));
-    transform: translate(-50%, calc(100% + var(--sheet-gap)));
-  }
-
-  .biz-service-sheet--visible .biz-service-sheet__panel {
-    transform: translate(-50%, 0);
   }
 }
 
@@ -778,7 +777,7 @@
 }
 
 .biz-service-sheet__body {
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
@@ -809,20 +808,41 @@
 
 .biz-service-sheet__head {
   flex-shrink: 0;
+  position: relative;
   padding: 1rem 1.25rem 1.25rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: none;
   background: transparent;
+}
+
+.biz-service-sheet__head::after {
+  content: '';
+  position: absolute;
+  right: 1.25rem;
+  bottom: 0;
+  left: 1.25rem;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.06);
 }
 
 @media (min-width: 640px) {
   .biz-service-sheet__head {
     padding: 1.15rem 1.35rem 1.35rem;
   }
+
+  .biz-service-sheet__head::after {
+    right: 1.35rem;
+    left: 1.35rem;
+  }
 }
 
 @media (min-width: 1024px) {
   .biz-service-sheet__head {
     padding: 1.25rem 1.5rem 1.5rem;
+  }
+
+  .biz-service-sheet__head::after {
+    right: 1.5rem;
+    left: 1.5rem;
   }
 }
 

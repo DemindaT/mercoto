@@ -30,7 +30,7 @@ export function PreviewAddServiceModal({
   const [name, setName] = useState('')
   const [duration, setDuration] = useState('60')
   const [price, setPrice] = useState('')
-  const [category, setCategory] = useState<ServiceCategoryId>('mechanic')
+  const [category, setCategory] = useState<ServiceCategoryId>('')
   const [saveToCatalog, setSaveToCatalog] = useState(true)
 
   useEffect(() => {
@@ -40,9 +40,16 @@ export function PreviewAddServiceModal({
     setName('')
     setDuration('60')
     setPrice('')
-    setCategory('mechanic')
+    setCategory(serviceCategories[0]?.id ?? '')
     setSaveToCatalog(true)
-  }, [open])
+  }, [open, serviceCategories])
+
+  useEffect(() => {
+    if (!open || serviceCategories.length === 0) return
+    setCategory((current) =>
+      serviceCategories.some((c) => c.id === current) ? current : serviceCategories[0].id,
+    )
+  }, [open, serviceCategories])
 
   useEffect(() => {
     if (!open) return
@@ -242,7 +249,7 @@ export function PreviewAddServiceModal({
                 </div>
               </div>
               <div className="biz-cal__field">
-                <label htmlFor="preview-new-service-category">Category</label>
+                <label htmlFor="preview-new-service-category">Service category</label>
                 <select
                   id="preview-new-service-category"
                   className="biz-cal__select-lg"

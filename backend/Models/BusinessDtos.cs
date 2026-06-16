@@ -171,6 +171,7 @@ public sealed class QuoteDto
     public decimal? EstimateMax { get; set; }
     public DateTime CreatedAtUtc { get; set; }
     public DateTime UpdatedAtUtc { get; set; }
+    public List<string> PhotoUrls { get; set; } = [];
     public List<QuoteLineItemDto> LineItems { get; set; } = [];
 }
 
@@ -194,7 +195,24 @@ public sealed class UpsertQuoteRequest
     [Range(0, 100000000)]
     public decimal? EstimateMax { get; set; }
 
+    public List<string> PhotoUrls { get; set; } = [];
+
     public List<UpsertQuoteLineItemRequest> LineItems { get; set; } = [];
+}
+
+public sealed class SubmitConsumerQuoteRequest
+{
+    [Required]
+    public Guid BusinessId { get; set; }
+
+    [MaxLength(300)]
+    public string VehicleLabel { get; set; } = string.Empty;
+
+    [Required]
+    [MaxLength(1200)]
+    public string Description { get; set; } = string.Empty;
+
+    public List<string> PhotoUrls { get; set; } = [];
 }
 
 public sealed class UpsertQuoteLineItemRequest

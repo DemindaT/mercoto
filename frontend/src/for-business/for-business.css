@@ -218,7 +218,7 @@
   }
 }
 
-/* Fresha-style partner header */
+/* Mercoto partner header */
 .fb-header {
   position: relative;
   z-index: 20;
@@ -995,7 +995,7 @@
   text-underline-offset: 2px;
 }
 
-/* Suited for — Fresha-style industry grid */
+/* Suited for — Mercoto industry grid */
 .fb-suited-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);

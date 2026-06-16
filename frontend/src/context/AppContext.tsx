@@ -35,6 +35,7 @@ import {
 import { normalizeChatThreads, pickGarageReply, syncThreadMeta } from '../lib/chat'
 import { bookingToHistoryEntry, type ServiceHistoryEntry } from '../data/serviceHistory'
 import { api, type AuthResponse, type EmailLookupResponse } from '../api/client'
+import { invalidateOwnedBusinessCache } from '../lib/businessAccess'
 import {
   clearAuthTokens,
   clearStoredBusinesses,
@@ -275,6 +276,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     return onAuthSessionCleared(() => {
+      invalidateOwnedBusinessCache()
       setUser(null)
       clearStoredBusinesses()
     })
@@ -307,6 +309,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [chatThreads])
 
   const applyAuthResponse = useCallback((response: AuthResponse) => {
+    invalidateOwnedBusinessCache()
     setAuthTokens(
       response.accessToken,
       response.refreshToken,

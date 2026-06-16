@@ -12,6 +12,7 @@ import { getSmartCalendarSlots } from '../lib/smartCalendar'
 import { formatPrice, getBusinessDetail, getServicesForBusiness } from '../data/catalog'
 import { vehicleLabel } from '../data/vehicles'
 import type { Vehicle } from '../data/vehicles'
+import { LoadingScreen } from '../components/ui/LoadingScreen'
 
 const STEPS = ['Vehicle', 'Services', 'Smart calendar', 'Confirm'] as const
 const STEP_SHORT = ['Vehicle', 'Services', 'Date', 'Confirm'] as const
@@ -67,9 +68,7 @@ export function BookingPage() {
   if (!ready) {
     return (
       <PageLayout hideFooter>
-        <div className="flex min-h-[50vh] items-center justify-center text-sm text-brand-gray-500">
-          Loading…
-        </div>
+        <LoadingScreen variant="consumer" />
       </PageLayout>
     )
   }

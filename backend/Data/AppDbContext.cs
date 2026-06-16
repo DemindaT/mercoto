@@ -9,6 +9,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<Business> Businesses => Set<Business>();
     public DbSet<BusinessMembership> BusinessMemberships => Set<BusinessMembership>();
+    public DbSet<BusinessMembershipRequest> BusinessMembershipRequests => Set<BusinessMembershipRequest>();
     public DbSet<BusinessServiceCategory> ServiceCategories => Set<BusinessServiceCategory>();
     public DbSet<BusinessService> Services => Set<BusinessService>();
     public DbSet<BusinessClient> Clients => Set<BusinessClient>();
@@ -19,6 +20,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<BusinessChatThread> ChatThreads => Set<BusinessChatThread>();
     public DbSet<BusinessChatMessage> ChatMessages => Set<BusinessChatMessage>();
     public DbSet<BusinessNotification> Notifications => Set<BusinessNotification>();
+    public DbSet<MediaAttachment> MediaAttachments => Set<MediaAttachment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -36,6 +38,15 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         modelBuilder.Entity<BusinessMembership>()
             .HasIndex(x => new { x.BusinessId, x.UserId })
             .IsUnique();
+
+        modelBuilder.Entity<BusinessMembershipRequest>()
+            .HasIndex(x => new { x.BusinessId, x.UserId, x.Status });
+
+        modelBuilder.Entity<BusinessMembershipRequest>()
+            .HasOne(x => x.ReviewedByUser)
+            .WithMany()
+            .HasForeignKey(x => x.ReviewedByUserId)
+            .OnDelete(DeleteBehavior.SetNull);
 
         modelBuilder.Entity<BusinessServiceCategory>()
             .HasIndex(x => new { x.BusinessId, x.Slug })
@@ -94,5 +105,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
         modelBuilder.Entity<BusinessNotification>()
             .HasIndex(x => new { x.BusinessId, x.CreatedAtUtc });
+
+        modelBuilder.Entity<MediaAttachment>()
+            .HasIndex(x => new { x.EntityType, x.EntityId, x.FieldKey });
+
+        modelBuilder.Entity<MediaAttachment>()
+            .HasIndex(x => x.PublicUrl);
     }
 }

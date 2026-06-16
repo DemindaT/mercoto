@@ -56,6 +56,7 @@ public class BusinessQuotesController(
             EstimateMin = request.EstimateMin,
             EstimateMax = request.EstimateMax,
             Status = QuoteStatus.Pending,
+            PhotoUrlsJson = BusinessMappingExtensions.SerializeIncludes(request.PhotoUrls),
             LineItems = request.LineItems.Select(item => new BusinessQuoteLineItem
             {
                 Description = item.Description.Trim(),
@@ -129,6 +130,7 @@ public class BusinessQuotesController(
         quote.BidAmount = request.BidAmount;
         quote.EstimateMin = request.EstimateMin;
         quote.EstimateMax = request.EstimateMax;
+        quote.PhotoUrlsJson = BusinessMappingExtensions.SerializeIncludes(request.PhotoUrls);
         quote.UpdatedAtUtc = DateTime.UtcNow;
 
         await db.QuoteLineItems

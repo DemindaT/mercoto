@@ -6,6 +6,7 @@ import { useApp } from '../context/AppContext'
 import { DASHBOARD_NAV_ITEMS } from '../data/dashboardNav'
 import { useRequireAuth } from '../hooks/useRequireAuth'
 import { vehicleLabel } from '../data/vehicles'
+import { LoadingScreen } from '../components/ui/LoadingScreen'
 
 export function DashboardPage() {
   const { ready } = useRequireAuth('/dashboard')
@@ -14,9 +15,7 @@ export function DashboardPage() {
   if (!ready) {
     return (
       <PageLayout>
-        <div className="flex min-h-[40vh] items-center justify-center text-sm text-brand-gray-500">
-          Loading…
-        </div>
+        <LoadingScreen variant="consumer" />
       </PageLayout>
     )
   }

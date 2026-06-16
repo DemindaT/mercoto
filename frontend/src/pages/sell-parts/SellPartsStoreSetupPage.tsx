@@ -9,11 +9,15 @@ import {
   validateStoreProfile,
   type StoreFieldErrors,
 } from '../../lib/sellPartsValidation'
+import { useApp } from '../../context/AppContext'
+import { isCloudMediaUrl, uploadStoreLogo } from '../../lib/cloudMedia'
+
 export function SellPartsStoreSetupPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const editStore = Boolean((location.state as { editStore?: boolean } | null)?.editStore)
   const { ready } = useRequireAuth('/sell-parts/store-setup')
+  const { user } = useApp()
   const { saveStoreProfile, setSellerType, storeProfile } = useSellParts()
   const isEditing = editStore || isStoreProfileComplete(storeProfile)
 
@@ -35,7 +39,9 @@ export function SellPartsStoreSetupPage() {
     if (!ready || !storeProfile) return
     setName(storeProfile.name)
     setPhone(storeProfile.phone)
-    setLogoPreview(storeProfile.logoUrl)
+    setLogoPreview(
+      storeProfile.logoUrl && isCloudMediaUrl(storeProfile.logoUrl) ? storeProfile.logoUrl : '',
+    )
     setProvince(storeProfile.province)
     setCity(storeProfile.city)
     setGoogleMapsUrl(storeProfile.googleMapsUrl)
@@ -50,11 +56,22 @@ export function SellPartsStoreSetupPage() {
 
   const onLogo = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
-    if (file?.type.startsWith('image/')) {
-      setLogoPreview(URL.createObjectURL(file))
-      setErrors((x) => ({ ...x, logo: undefined }))
-    }
     e.target.value = ''
+    if (!file?.type.startsWith('image/') || !user?.id) return
+
+    void (async () => {
+      setLoading(true)
+      try {
+        const url = await uploadStoreLogo(file, user.id)
+        setLogoPreview(url)
+        setErrors((x) => ({ ...x, logo: undefined }))
+      } catch (err) {
+        console.error('[SellPartsStoreSetupPage] logo upload failed', err)
+        setErrors((x) => ({ ...x, logo: 'Logo upload failed. Try again.' }))
+      } finally {
+        setLoading(false)
+      }
+    })()
   }
 
   const submit = async () => {

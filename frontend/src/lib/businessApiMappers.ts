@@ -157,7 +157,7 @@ export function mapApiQuoteToRequest(
     businessImageUrl: '',
     vehicleLabel: quote.vehicleLabel,
     description: quote.description,
-    photoUrls: [],
+    photoUrls: quote.photoUrls ?? [],
     status: mapDbQuoteStatus(quote.status),
     createdAt: quote.createdAtUtc,
     bidAmount: quote.bidAmount ?? undefined,

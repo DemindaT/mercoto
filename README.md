@@ -1,6 +1,6 @@
-# Mercoto — Fresha-inspired marketplace foundation
+# Mercoto — vehicle-care marketplace
 
-Vehicle-care booking marketplace scaffold inspired by [Fresha](https://www.fresha.com), with design tokens from `DESIGN.md` and a Stitch HTML export (`code.html`).
+Vehicle-care booking marketplace scaffold with design tokens from `DESIGN.md` and a Stitch HTML export (`code.html`).
 
 ## Stack
 
@@ -39,7 +39,7 @@ App: `http://localhost:5173`
 
 Configure API base URL via `VITE_API_URL` (default `http://localhost:5294/api`).
 
-### Frontend routes (Fresha-inspired consumer flows)
+### Frontend routes (Mercoto consumer flows)
 
 | Route | Page |
 | ----- | ---- |

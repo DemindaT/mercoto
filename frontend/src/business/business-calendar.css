@@ -2997,11 +2997,22 @@
 }
 
 .biz-cal__modal-header--add-service {
+  position: relative;
   flex-shrink: 0;
   margin-bottom: 0;
   padding: 1.15rem 1.15rem 0.85rem;
-  border-bottom: 1px solid var(--cal-grid-line);
+  border-bottom: none;
   background: linear-gradient(180deg, rgba(124, 58, 237, 0.1) 0%, rgba(0, 0, 0, 0.12) 100%);
+}
+
+.biz-cal__modal-header--add-service::after {
+  content: '';
+  position: absolute;
+  right: 1.15rem;
+  bottom: 0;
+  left: 1.15rem;
+  height: 1px;
+  background: var(--cal-grid-line);
 }
 
 .biz-cal__modal--add-service .biz-cal__modal-title {
@@ -3061,11 +3072,22 @@
 }
 
 .biz-cal__modal-footer--add-service {
+  position: relative;
   flex-shrink: 0;
   margin-top: 0;
   padding: 1rem 1.15rem max(1.15rem, env(safe-area-inset-bottom, 0px));
-  border-top: 1px solid var(--cal-grid-line);
+  border-top: none;
   background: linear-gradient(180deg, transparent 0%, rgba(18, 18, 20, 0.97) 12%);
+}
+
+.biz-cal__modal-footer--add-service::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 1.15rem;
+  left: 1.15rem;
+  height: 1px;
+  background: var(--cal-grid-line);
 }
 
 .biz-cal__modal-footer--add-service .biz-cal__btn--block {
@@ -3081,12 +3103,22 @@
     padding: 1.35rem 1.5rem 1rem;
   }
 
+  .biz-cal__modal-header--add-service::after {
+    right: 1.5rem;
+    left: 1.5rem;
+  }
+
   .biz-cal__add-service-scroll {
     padding: 1.15rem 1.5rem 0.65rem;
   }
 
   .biz-cal__modal-footer--add-service {
     padding: 1.1rem 1.5rem max(1.35rem, env(safe-area-inset-bottom, 0px));
+  }
+
+  .biz-cal__modal-footer--add-service::before {
+    right: 1.5rem;
+    left: 1.5rem;
   }
 }
 

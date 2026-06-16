@@ -1,6 +1,12 @@
 import { getAllBusinesses, getBusinessDetail, searchBusinesses } from '../data/catalog'
 import type { BusinessDetail } from '../data/catalog'
 import {
+  assertBusinessMembership,
+  extractBusinessIdFromPath,
+  invalidateOwnedBusinessCache,
+  redirectToBusinessStores,
+} from '../lib/businessAccess'
+import {
   clearAuthTokens,
   clearStoredBusinesses,
   getAccessToken,
@@ -96,7 +102,7 @@ export function normalizeAuthResponse(raw: Record<string, unknown>): AuthRespons
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers)
   headers.set('Accept', 'application/json')
-  if (init?.body && !headers.has('Content-Type')) {
+  if (init?.body && !headers.has('Content-Type') && !(init.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json')
   }
 
@@ -129,7 +135,21 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>
 }
 
+function getErrorStatus(err: unknown): number | undefined {
+  if (err instanceof ApiError) return err.status
+  if (err && typeof err === 'object' && 'status' in err) {
+    const status = (err as { status: unknown }).status
+    return typeof status === 'number' ? status : undefined
+  }
+  return undefined
+}
+
 async function authRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  const scopedBusinessId = extractBusinessIdFromPath(path)
+  if (scopedBusinessId) {
+    await assertBusinessMembership(scopedBusinessId)
+  }
+
   const withBearer = (headersInit?: HeadersInit) => {
     const headers = new Headers(headersInit)
     const token = getAccessToken()
@@ -144,6 +164,12 @@ async function authRequest<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     return await run()
   } catch (err) {
+    const status = getErrorStatus(err)
+    if (status === 403 && scopedBusinessId) {
+      invalidateOwnedBusinessCache()
+      redirectToBusinessStores()
+    }
+
     const apiErr = err as ApiError
     if (!(apiErr instanceof ApiError) || apiErr.status !== 401) {
       throw err
@@ -153,6 +179,7 @@ async function authRequest<T>(path: string, init?: RequestInit): Promise<T> {
     if (!refreshToken) {
       clearAuthTokens()
       clearStoredBusinesses()
+      invalidateOwnedBusinessCache()
       throw apiErr
     }
 
@@ -180,6 +207,7 @@ async function authRequest<T>(path: string, init?: RequestInit): Promise<T> {
     } catch (refreshErr) {
       clearAuthTokens()
       clearStoredBusinesses()
+      invalidateOwnedBusinessCache()
       throw refreshErr
     }
   }
@@ -198,6 +226,7 @@ export interface BusinessSummary {
   reviewCount: number
   location: string
   imageUrl: string
+  photoUrls?: string[]
 }
 
 export interface AuthUserDto {
@@ -212,6 +241,20 @@ export interface AuthBusinessDto {
   id: string
   name: string
   role: string
+}
+
+export interface MediaBinding {
+  entityType: string
+  entityId: string
+  field: string
+  businessId?: string
+}
+
+export interface MediaUploadResponse {
+  url: string
+  storagePath: string
+  bucket: string
+  binding?: MediaBinding
 }
 
 export interface AuthResponse {
@@ -272,8 +315,21 @@ export interface ApiServiceCategory {
 
 export interface ApiTeamMember {
   id: string
+  membershipId: string
   name: string
+  email: string
   role: string
+  joinedAtUtc: string
+}
+
+export interface ApiTeamJoinRequest {
+  id: string
+  userId: string
+  name: string
+  email: string
+  message: string
+  status: string
+  createdAtUtc: string
 }
 
 export interface ApiService {
@@ -365,6 +421,7 @@ export interface ApiQuote {
   estimateMax?: number | null
   createdAtUtc: string
   updatedAtUtc: string
+  photoUrls?: string[]
   lineItems: ApiQuoteLineItem[]
 }
 
@@ -375,7 +432,15 @@ export interface UpsertQuotePayload {
   bidAmount?: number | null
   estimateMin?: number | null
   estimateMax?: number | null
+  photoUrls?: string[]
   lineItems: { description: string; quantity: number; unitPrice: number }[]
+}
+
+export interface SubmitConsumerQuotePayload {
+  businessId: string
+  vehicleLabel: string
+  description: string
+  photoUrls?: string[]
 }
 
 export interface ApiChatMessage {
@@ -502,6 +567,36 @@ export const api = {
     team: {
       list: (businessId: string) =>
         authRequest<ApiTeamMember[]>(`/business/${businessId}/team`),
+      requests: (businessId: string) =>
+        authRequest<ApiTeamJoinRequest[]>(`/business/${businessId}/team/requests`),
+      submitRequest: (businessId: string, message?: string) =>
+        authRequest<ApiTeamJoinRequest>(`/business/${businessId}/team/requests`, {
+          method: 'POST',
+          body: JSON.stringify({ message: message ?? '' }),
+        }),
+      acceptRequest: (businessId: string, requestId: string, role: string) =>
+        authRequest<ApiTeamMember>(`/business/${businessId}/team/requests/${requestId}/accept`, {
+          method: 'POST',
+          body: JSON.stringify({ role }),
+        }),
+      declineRequest: (businessId: string, requestId: string) =>
+        authRequest<void>(`/business/${businessId}/team/requests/${requestId}/decline`, {
+          method: 'POST',
+        }),
+      invite: (businessId: string, email: string, role: string) =>
+        authRequest<ApiTeamMember>(`/business/${businessId}/team/invite`, {
+          method: 'POST',
+          body: JSON.stringify({ email, role }),
+        }),
+      updateRole: (businessId: string, memberUserId: string, role: string) =>
+        authRequest<ApiTeamMember>(`/business/${businessId}/team/${memberUserId}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ role }),
+        }),
+      remove: (businessId: string, memberUserId: string) =>
+        authRequest<void>(`/business/${businessId}/team/${memberUserId}`, {
+          method: 'DELETE',
+        }),
     },
 
     categories: {
@@ -575,6 +670,12 @@ export const api = {
     },
 
     quotes: {
+      submit: (payload: SubmitConsumerQuotePayload) =>
+        authRequest<ApiQuote>('/quotes', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        }),
+
       list: (businessId: string) =>
         authRequest<ApiQuote[]>(`/business/${businessId}/quotes`),
       create: (businessId: string, payload: UpsertQuotePayload) =>
@@ -635,10 +736,76 @@ export const api = {
         }),
     },
   },
+  media: {
+    upload: async (
+      file: File,
+      folder: string,
+      options?: {
+        bucket?: string
+        binding?: MediaBinding
+      },
+    ): Promise<MediaUploadResponse> => {
+      const form = new FormData()
+      form.append('file', file)
+      form.append('folder', folder)
+      if (options?.bucket) form.append('bucket', options.bucket)
+      if (options?.binding) {
+        form.append('entityType', options.binding.entityType)
+        form.append('entityId', options.binding.entityId)
+        form.append('field', options.binding.field)
+        if (options.binding.businessId) {
+          form.append('businessId', options.binding.businessId)
+        }
+      }
+      return authRequest<MediaUploadResponse>('/media/upload', { method: 'POST', body: form })
+    },
+
+    replace: async (
+      file: File,
+      folder: string,
+      existingUrl: string,
+      options?: {
+        bucket?: string
+        binding?: MediaBinding
+      },
+    ): Promise<MediaUploadResponse> => {
+      const form = new FormData()
+      form.append('file', file)
+      form.append('folder', folder)
+      form.append('existingUrl', existingUrl)
+      if (options?.bucket) form.append('bucket', options.bucket)
+      if (options?.binding) {
+        form.append('entityType', options.binding.entityType)
+        form.append('entityId', options.binding.entityId)
+        form.append('field', options.binding.field)
+        if (options.binding.businessId) {
+          form.append('businessId', options.binding.businessId)
+        }
+      }
+      return authRequest<MediaUploadResponse>('/media/replace', { method: 'PUT', body: form })
+    },
+
+    delete: (url: string, binding?: MediaBinding) =>
+      authRequest<void>('/media', {
+        method: 'DELETE',
+        body: JSON.stringify({
+          url,
+          binding: binding
+            ? {
+                entityType: binding.entityType,
+                entityId: binding.entityId,
+                field: binding.field,
+                businessId: binding.businessId,
+              }
+            : undefined,
+        }),
+      }),
+  },
+
   businesses: {
     recommended: async (): Promise<BusinessSummary[]> => {
       try {
-        return await request<BusinessSummary[]>('/businesses/recommended')
+        return await authRequest<BusinessSummary[]>('/businesses/recommended')
       } catch {
         return getAllBusinesses()
       }
@@ -653,7 +820,7 @@ export const api = {
         if (params?.location) qs.set('location', params.location)
         if (params?.category) qs.set('category', params.category)
         const query = qs.toString()
-        const list = await request<BusinessSummary[]>(`/businesses${query ? `?${query}` : ''}`)
+        const list = await authRequest<BusinessSummary[]>(`/businesses${query ? `?${query}` : ''}`)
         if (params?.q) return searchBusinesses(params) as BusinessSummary[]
         return list
       } catch {
@@ -662,9 +829,46 @@ export const api = {
     },
     getById: async (id: string): Promise<BusinessDetail | null> => {
       try {
-        const b = await request<BusinessSummary>(`/businesses/${id}`)
+        const b = await authRequest<BusinessSummary>(`/businesses/${id}`)
         const local = getBusinessDetail(id)
-        if (local) return { ...local, ...b }
+        const gallery =
+          b.photoUrls && b.photoUrls.length > 0
+            ? b.photoUrls
+            : b.imageUrl
+              ? [b.imageUrl]
+              : (local?.gallery ?? [])
+
+        if (local) {
+          return {
+            ...local,
+            ...b,
+            imageUrl: b.imageUrl || local.imageUrl,
+            gallery,
+          }
+        }
+
+        if (gallery.length > 0) {
+          return {
+            id: b.id,
+            name: b.name,
+            rating: b.rating,
+            reviewCount: b.reviewCount,
+            location: b.location,
+            imageUrl: b.imageUrl,
+            description: '',
+            address: '',
+            hours: '',
+            phone: '',
+            tagline: '',
+            aboutExtended: '',
+            gallery,
+            amenities: [],
+            venueType: 'Garage',
+            statusLine: '',
+            openingHours: [],
+          }
+        }
+
         return null
       } catch {
         return getBusinessDetail(id)

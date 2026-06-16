@@ -47,7 +47,7 @@ export interface Review {
 
 export type BookingStatus = 'upcoming' | 'in_progress' | 'completed' | 'cancelled'
 
-/** Partner calendar — Fresha-style appointment status */
+/** Partner calendar — Mercoto appointment status */
 export type AppointmentStatus =
   | 'booked'
   | 'confirmed'

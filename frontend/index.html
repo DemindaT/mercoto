@@ -5,16 +5,121 @@
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Mercoto - Book your vehicle care</title>
+    <script>
+      (function () {
+        var path = window.location.pathname || '/'
+        var business =
+          path.indexOf('/business/dashboard') === 0 ||
+          path.indexOf('/for-business') === 0 ||
+          path.indexOf('/garage') === 0
+        document.documentElement.dataset.theme = business ? 'business' : 'consumer'
+      })()
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+      }
+
+      html[data-theme='consumer'] body {
+        background: #ffffff;
+        color: #070738;
+      }
+
+      html[data-theme='business'] body {
+        background: #050505;
+        color: #ffffff;
+      }
+
+      #root {
+        min-height: 100dvh;
+      }
+
+      .boot-loader {
+        min-height: 100dvh;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.85rem;
+        font-family: Manrope, ui-sans-serif, system-ui, sans-serif;
+      }
+
+      .boot-loader__mark {
+        position: relative;
+        width: 3.5rem;
+        height: 3.5rem;
+        display: grid;
+        place-items: center;
+      }
+
+      .boot-loader__ring {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        border: 2px solid rgba(124, 58, 237, 0.22);
+        border-top-color: #8b5cf6;
+        animation: boot-spin 1.1s linear infinite;
+      }
+
+      html[data-theme='consumer'] .boot-loader__ring {
+        border-color: rgba(7, 7, 56, 0.1);
+        border-top-color: #7c3aed;
+      }
+
+      .boot-loader__core {
+        position: relative;
+        z-index: 1;
+        width: 2rem;
+        height: 2rem;
+        border-radius: 0.65rem;
+        display: grid;
+        place-items: center;
+        font-size: 0.9rem;
+        font-weight: 800;
+        background: rgba(17, 17, 19, 0.85);
+        border: 1px solid rgba(139, 92, 246, 0.3);
+        color: #c084fc;
+      }
+
+      html[data-theme='consumer'] .boot-loader__core {
+        background: rgba(255, 255, 255, 0.92);
+        border-color: rgba(124, 58, 237, 0.2);
+        color: #7c3aed;
+      }
+
+      .boot-loader__text {
+        font-size: 0.875rem;
+        font-weight: 600;
+        opacity: 0.65;
+      }
+
+      @keyframes boot-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- Manrope: Fresha’s documented fallback when Roobert files are not self-hosted -->
+    <!-- Manrope: documented fallback when Roobert files are not self-hosted -->
     <link
       href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot-loader" role="status" aria-live="polite" aria-busy="true" aria-label="Loading">
+        <div class="boot-loader__mark" aria-hidden="true">
+          <span class="boot-loader__ring"></span>
+          <span class="boot-loader__core">M</span>
+        </div>
+        <p class="boot-loader__text">Loading</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -32,11 +32,67 @@ public sealed class SecurityAuditTests : IClassFixture<MercotoApiFactory>
     }
 
     [Fact]
-    public async Task Businesses_List_IsPublic()
+    public async Task Businesses_List_RequiresAuthentication()
     {
         var response = await _client.GetAsync("/api/businesses");
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("/clients")]
+    [InlineData("/quotes")]
+    [InlineData("/appointments")]
+    [InlineData("/services")]
+    [InlineData("/services/categories")]
+    [InlineData("/notifications")]
+    [InlineData("/chat/threads")]
+    [InlineData("/reports/sales")]
+    [InlineData("/reports/appointments")]
+    [InlineData("/profile")]
+    [InlineData("/dashboard/overview")]
+    [InlineData("/team")]
+    public async Task BusinessScopedEndpoints_ForbidCrossTenantAccess(string suffix)
+    {
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var seedBusinessId = await db.Businesses.Select(x => x.Id).FirstAsync();
+        var token = await RegisterOutsiderTokenAsync();
+
+        using var request = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"/api/business/{seedBusinessId}{suffix}");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        var response = await _client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Media_Upload_RequiresAuthentication()
+    {
+        var response = await _client.PostAsync("/api/media/upload", null);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task ConsumerQuotes_Submit_RequiresAuthentication()
+    {
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var businessId = await db.Businesses.Select(x => x.Id).FirstAsync();
+
+        var response = await _client.PostAsJsonAsync("/api/quotes", new
+        {
+            businessId,
+            vehicleLabel = "Test",
+            description = "Test quote",
+            photoUrls = Array.Empty<string>(),
+        });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
@@ -127,10 +183,94 @@ public sealed class SecurityAuditTests : IClassFixture<MercotoApiFactory>
     }
 
     [Fact]
-    public async Task Bookings_Create_StillNotImplemented()
+    public async Task Bookings_Create_RequiresAuthentication()
     {
         var response = await _client.PostAsync("/api/bookings", null);
 
-        Assert.Equal(HttpStatusCode.NotImplemented, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Services_List_RequiresAuthentication()
+    {
+        var response = await _client.GetAsync("/api/services");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task BusinessProfile_ForbidsCrossTenantAccess()
+    {
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var seedBusinessId = await db.Businesses.Select(x => x.Id).FirstAsync();
+
+        var email = $"profile-outsider-{Guid.NewGuid():N}@mercoto.test";
+        var register = await _client.PostAsJsonAsync("/api/auth/register-email", new
+        {
+            fullName = "Profile Outsider",
+            email,
+            password = "AuditPass1",
+        });
+        Assert.Equal(HttpStatusCode.OK, register.StatusCode);
+
+        var body = await register.Content.ReadFromJsonAsync<JsonElement>();
+        var token = body.GetProperty("accessToken").GetString()
+            ?? throw new InvalidOperationException("Register response missing accessToken.");
+
+        using var request = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"/api/business/{seedBusinessId}/profile");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        var response = await _client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task BusinessDashboard_ForbidsCrossTenantAccess()
+    {
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var seedBusinessId = await db.Businesses.Select(x => x.Id).FirstAsync();
+
+        var email = $"dashboard-outsider-{Guid.NewGuid():N}@mercoto.test";
+        var register = await _client.PostAsJsonAsync("/api/auth/register-email", new
+        {
+            fullName = "Dashboard Outsider",
+            email,
+            password = "AuditPass1",
+        });
+        Assert.Equal(HttpStatusCode.OK, register.StatusCode);
+
+        var body = await register.Content.ReadFromJsonAsync<JsonElement>();
+        var token = body.GetProperty("accessToken").GetString()
+            ?? throw new InvalidOperationException("Register response missing accessToken.");
+
+        using var request = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"/api/business/{seedBusinessId}/dashboard/overview");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        var response = await _client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    private async Task<string> RegisterOutsiderTokenAsync()
+    {
+        var email = $"outsider-{Guid.NewGuid():N}@mercoto.test";
+        var register = await _client.PostAsJsonAsync("/api/auth/register-email", new
+        {
+            fullName = "Outsider",
+            email,
+            password = "AuditPass1",
+        });
+        Assert.Equal(HttpStatusCode.OK, register.StatusCode);
+
+        var body = await register.Content.ReadFromJsonAsync<JsonElement>();
+        return body.GetProperty("accessToken").GetString()
+            ?? throw new InvalidOperationException("Register response missing accessToken.");
     }
 }

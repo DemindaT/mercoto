@@ -8,6 +8,7 @@ import {
   Settings,
   Store,
   User,
+  UserCog,
   Users,
   Wrench,
   type LucideIcon,
@@ -24,6 +25,7 @@ const ICONS: Record<BusinessNavIconName, LucideIcon> = {
   reports: BarChart3,
   appointments: ClipboardList,
   stores: Store,
+  members: UserCog,
   account: User,
   settings: Settings,
 }

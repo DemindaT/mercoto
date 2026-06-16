@@ -12,6 +12,7 @@ export type BusinessNavIconName =
   | 'reports'
   | 'appointments'
   | 'stores'
+  | 'members'
   | 'account'
   | 'settings'
 
@@ -89,6 +90,13 @@ export const BUSINESS_NAV: BusinessNavItem[] = [
     icon: 'stores',
   },
   {
+    id: 'members',
+    label: 'Members',
+    shortLabel: 'Team',
+    path: `${BUSINESS_DASHBOARD_PATH}/members`,
+    icon: 'members',
+  },
+  {
     id: 'account',
     label: 'Your profile',
     shortLabel: 'Profile',
@@ -144,8 +152,6 @@ export type BusinessService = {
   category: ServiceCategoryId
   /** Optional bullet points describing what the service covers */
   includes?: string[]
-  /** Optional label for marketplace / booking (defaults to name) */
-  treatmentType?: string
   /** Optional menu price range — omit both when price should not be shown. */
   priceMin?: number
   priceMax?: number
@@ -282,10 +288,30 @@ export function formatClientSales(amount: number): string {
 
 export type TeamMember = {
   id: string
+  membershipId?: string
   name: string
+  email?: string
   role: string
+  joinedAtUtc?: string
   commissionType: 'fixed' | 'percent'
   commissionValue: number
+}
+
+export type TeamJoinRequest = {
+  id: string
+  userId: string
+  name: string
+  email: string
+  message: string
+  status: string
+  createdAtUtc: string
+}
+
+export const TEAM_ROLES = ['Owner', 'Manager', 'Staff'] as const
+export type TeamRole = (typeof TEAM_ROLES)[number]
+
+export function canManageTeam(role: string | undefined): boolean {
+  return role === 'Owner' || role === 'Manager'
 }
 
 export type SaleRecord = {

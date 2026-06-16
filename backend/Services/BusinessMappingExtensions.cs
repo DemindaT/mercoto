@@ -166,6 +166,10 @@ public static class BusinessMappingExtensions
         EstimateMax = quote.EstimateMax,
         CreatedAtUtc = quote.CreatedAtUtc,
         UpdatedAtUtc = quote.UpdatedAtUtc,
+        PhotoUrls = DeserializeIncludes(quote.PhotoUrlsJson)
+            .Select(url => MediaUrlHelper.NormalizePublicUrl(url))
+            .Where(url => url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            .ToList(),
         LineItems = quote.LineItems.Select(item => new QuoteLineItemDto
         {
             Id = item.Id,

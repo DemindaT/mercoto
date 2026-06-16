@@ -182,7 +182,7 @@ export type SuitedForBusiness = {
   to: string
 }
 
-/** Fresha-style “built for businesses like yours” */
+/** Mercoto “built for businesses like yours” */
 export const SUITED_FOR_BUSINESSES: SuitedForBusiness[] = [
   {
     id: 'garages',

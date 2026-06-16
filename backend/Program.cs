@@ -6,13 +6,16 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Mercoto.Api.Data;
+using Mercoto.Api.Filters;
 using Mercoto.Api.Models;
 using Mercoto.Api.Services;
+using Supabase;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.SectionName));
 builder.Services.Configure<GoogleAuthOptions>(builder.Configuration.GetSection(GoogleAuthOptions.SectionName));
+builder.Services.Configure<MercotoSupabaseOptions>(builder.Configuration.GetSection(MercotoSupabaseOptions.SectionName));
 
 var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
 
@@ -111,9 +114,47 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IBusinessAccessService, BusinessAccessService>();
 builder.Services.AddScoped<IPasswordHasher<AppUser>, PasswordHasher<AppUser>>();
+builder.Services.AddScoped<IMediaDatabaseSyncService, MediaDatabaseSyncService>();
+
+if (builder.Environment.IsEnvironment("Testing"))
+{
+    builder.Services.AddSingleton<ISupabaseStorageService, NoOpSupabaseStorageService>();
+}
+else
+{
+    var supabaseOptions = builder.Configuration
+        .GetSection(MercotoSupabaseOptions.SectionName)
+        .Get<MercotoSupabaseOptions>() ?? new MercotoSupabaseOptions();
+
+    if (string.IsNullOrWhiteSpace(supabaseOptions.Url) ||
+        string.IsNullOrWhiteSpace(supabaseOptions.ServiceRoleKey))
+    {
+        throw new InvalidOperationException(
+            "Supabase:Url and Supabase:ServiceRoleKey must be configured for cloud media storage.");
+    }
+
+    builder.Services.AddSingleton<Supabase.Client>(_ =>
+    {
+        var client = new Client(
+            supabaseOptions.Url,
+            supabaseOptions.ServiceRoleKey,
+            new Supabase.SupabaseOptions
+            {
+                AutoRefreshToken = false,
+                AutoConnectRealtime = false,
+            });
+
+        client.InitializeAsync().GetAwaiter().GetResult();
+        return client;
+    });
+
+    builder.Services.AddScoped<ISupabaseStorageService, SupabaseStorageService>();
+}
+
+builder.Services.AddScoped<BusinessMembershipAuthorizationFilter>();
 
 builder.Services
-    .AddControllers()
+    .AddControllers(options => options.Filters.Add<BusinessMembershipAuthorizationFilter>())
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
@@ -148,6 +189,22 @@ if (!app.Environment.IsEnvironment("Testing"))
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await db.Database.MigrateAsync();
     await SeedData.SeedAsync(db);
+
+    var supabaseOptions = app.Configuration
+        .GetSection(MercotoSupabaseOptions.SectionName)
+        .Get<MercotoSupabaseOptions>();
+
+    if (supabaseOptions?.Buckets is { Length: > 0 })
+    {
+        var supabaseClient = scope.ServiceProvider.GetRequiredService<Supabase.Client>();
+        var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>()
+            .CreateLogger("SupabaseBucketBootstrap");
+
+        await SupabaseBucketBootstrap.EnsureBucketsAsync(
+            supabaseClient,
+            supabaseOptions.Buckets,
+            logger);
+    }
 }
 
 app.UseRateLimiter();

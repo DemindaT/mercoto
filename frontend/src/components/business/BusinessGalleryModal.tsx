@@ -17,7 +17,7 @@ function CloseIcon({ className }: { className?: string }) {
   )
 }
 
-/** Fresha-style scrollable gallery: hero image, then pairs in a two-column grid */
+/** Mercoto scrollable gallery: hero image, then pairs in a two-column grid */
 function GalleryRows({ images, alt }: { images: string[]; alt: string }) {
   if (images.length === 0) return null
 

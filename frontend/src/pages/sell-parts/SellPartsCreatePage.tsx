@@ -19,10 +19,18 @@ import {
   type FieldErrors,
 } from '../../lib/sellPartsValidation'
 import { formatPrice } from '../../data/catalog'
+import { useApp } from '../../context/AppContext'
+import {
+  deleteCloudMedia,
+  filterCloudMediaUrls,
+  isCloudMediaUrl,
+  uploadListingPhoto,
+} from '../../lib/cloudMedia'
 
 export function SellPartsCreatePage() {
   const navigate = useNavigate()
   const { ready } = useRequireAuth('/sell-parts/create')
+  const { user } = useApp()
   const {
     draft,
     updateDraft,
@@ -47,16 +55,30 @@ export function SellPartsCreatePage() {
 
   const addFiles = useCallback(
     (files: FileList | null) => {
-      if (!files?.length) return
-      const urls: string[] = []
-      Array.from(files).forEach((file) => {
-        if (file.type.startsWith('image/')) urls.push(URL.createObjectURL(file))
-      })
-      if (urls.length) {
-        updateDraft({ imagePreviews: [...draft.imagePreviews, ...urls].slice(0, 8) })
-      }
+      if (!files?.length || !user?.id) return
+      const images = Array.from(files).filter((f) => f.type.startsWith('image/'))
+      if (images.length === 0) return
+
+      void (async () => {
+        setSaving(true)
+        try {
+          const uploaded: string[] = []
+          for (const file of images) {
+            uploaded.push(await uploadListingPhoto(file, user.id))
+          }
+          updateDraft({
+            imagePreviews: filterCloudMediaUrls(
+              [...draft.imagePreviews, ...uploaded].slice(0, 8),
+            ),
+          })
+        } catch (err) {
+          console.error('[SellPartsCreatePage] image upload failed', err)
+        } finally {
+          setSaving(false)
+        }
+      })()
     },
-    [draft.imagePreviews, updateDraft],
+    [draft.imagePreviews, updateDraft, user?.id],
   )
 
   const onFileInput = (e: ChangeEvent<HTMLInputElement>) => {
@@ -71,7 +93,16 @@ export function SellPartsCreatePage() {
   }
 
   const removeImage = (url: string) => {
-    updateDraft({ imagePreviews: draft.imagePreviews.filter((u) => u !== url) })
+    void (async () => {
+      if (isCloudMediaUrl(url)) {
+        try {
+          await deleteCloudMedia(url)
+        } catch (err) {
+          console.error('[SellPartsCreatePage] image delete failed', err)
+        }
+      }
+      updateDraft({ imagePreviews: draft.imagePreviews.filter((u) => u !== url) })
+    })()
   }
 
   const nextFromDetails = () => {

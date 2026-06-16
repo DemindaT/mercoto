@@ -5,7 +5,7 @@ type Props = {
   className?: string
 }
 
-/** Fresha-style frosted pill tag on card images (Featured, offers, etc.) */
+/** Mercoto frosted pill tag on card images (Featured, offers, etc.) */
 export function CardGlassTag({ children, className = '' }: Props) {
   return (
     <span

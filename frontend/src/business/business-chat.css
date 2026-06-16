@@ -243,6 +243,11 @@
   color: var(--biz-muted);
 }
 
+.biz-chat__threads-loading {
+  list-style: none;
+  padding: 0;
+}
+
 .biz-chat-thread {
   display: flex;
   width: 100%;

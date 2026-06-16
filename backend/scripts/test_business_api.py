@@ -8,7 +8,7 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 
 BASE = "http://localhost:5294/api"
-LOG_PATH = "/Users/deminda/Downloads/stitch_fresha_design_system_clone/.cursor/debug-ed90c5.log"
+LOG_PATH = "/Users/deminda/Downloads/mercoto/.cursor/debug-ed90c5.log"
 
 
 def log(hypothesis_id: str, message: str, data: dict):

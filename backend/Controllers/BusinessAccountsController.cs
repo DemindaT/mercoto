@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Mercoto.Api.Data;
+using Mercoto.Api.Models;
 using Mercoto.Api.Services;
 
 namespace Mercoto.Api.Controllers;
@@ -9,7 +11,7 @@ namespace Mercoto.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/business")]
-public class BusinessAccountsController(AppDbContext db) : ControllerBase
+public class BusinessAccountsController(AppDbContext db, IOptions<MercotoSupabaseOptions> supabaseOptions) : ControllerBase
 {
     [HttpGet("my")]
     public async Task<ActionResult<IEnumerable<object>>> MyBusinesses(CancellationToken ct)
@@ -45,35 +47,10 @@ public class BusinessAccountsController(AppDbContext db) : ControllerBase
             x.phone,
             x.googleMapsUrl,
             x.primaryCategoryId,
-            photoUrls = BusinessMappingExtensions.DeserializeIncludes(x.photoUrlsJson),
+            photoUrls = MediaUrlHelper.NormalizePhotoUrls(
+                BusinessMappingExtensions.DeserializeIncludes(x.photoUrlsJson),
+                supabaseOptions.Value),
         }));
     }
 
-    [HttpGet("{businessId:guid}/team")]
-    public async Task<ActionResult<IEnumerable<object>>> Team(Guid businessId, CancellationToken ct)
-    {
-        var userId = User.GetRequiredUserId();
-        var hasAccess = await db.BusinessMemberships
-            .AnyAsync(x => x.BusinessId == businessId && x.UserId == userId, ct);
-        if (!hasAccess)
-        {
-            return Forbid();
-        }
-
-        var members = await db.BusinessMemberships
-            .AsNoTracking()
-            .Include(x => x.User)
-            .Where(x => x.BusinessId == businessId)
-            .OrderBy(x => x.Role)
-            .ThenBy(x => x.User.FullName)
-            .Select(x => new
-            {
-                id = x.UserId,
-                name = x.User.FullName,
-                role = x.Role.ToString(),
-            })
-            .ToListAsync(ct);
-
-        return Ok(members);
-    }
 }

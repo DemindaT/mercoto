@@ -1,4 +1,4 @@
-/** Options for header / search bar dropdowns (Fresha-style) */
+/** Options for header / search bar dropdowns (Mercoto) */
 
 export const TREATMENT_OPTIONS = [
   { value: '', label: 'All services' },

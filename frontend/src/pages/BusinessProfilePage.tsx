@@ -12,6 +12,7 @@ import { VenuesNearby } from '../components/business/VenuesNearby'
 import { Footer } from '../components/layout/Footer'
 import { Header } from '../components/layout/Header'
 import { BackLink } from '../components/ui/BackLink'
+import { LoadingScreen } from '../components/ui/LoadingScreen'
 import { ListViewIcon, ShareIcon, StarIcon } from '../components/icons'
 import {
   formatPrice,
@@ -116,7 +117,7 @@ export function BusinessProfilePage() {
     return (
       <div className="liquid-page flex min-h-screen flex-col bg-white">
         <Header />
-        <div className="flex flex-1 items-center justify-center text-brand-gray-500">Loading…</div>
+        <LoadingScreen variant="consumer" inline fullScreen={false} fill />
         <Footer />
       </div>
     )
@@ -135,7 +136,12 @@ export function BusinessProfilePage() {
     )
   }
 
-  const gallery = business.gallery?.length ? business.gallery : [business.imageUrl]
+  const gallery =
+    business.gallery?.filter((url) => url.startsWith('https://')).length
+      ? business.gallery.filter((url) => url.startsWith('https://'))
+      : business.imageUrl
+        ? [business.imageUrl]
+        : []
   const locationPart = business.location.split(',')[0]?.trim() ?? business.location
 
   return (
@@ -144,7 +150,7 @@ export function BusinessProfilePage() {
         <Header />
       </div>
 
-      {/* Mobile — Fresha-style profile */}
+      {/* Mobile — Mercoto profile */}
       <div className="lg:hidden">
         <BusinessProfileMobile
           business={business}

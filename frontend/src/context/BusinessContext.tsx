@@ -9,6 +9,7 @@ import {
 } from 'react'
 import {
   api,
+  ApiError,
   type ApiAppointment,
   type ApiQuote,
   type UpsertAppointmentPayload,
@@ -34,11 +35,21 @@ import {
 } from '../lib/businessApiMappers'
 import { useBusinessSetup } from './BusinessSetupContext'
 
-function mapApiTeamMember(member: { id: string; name: string; role: string }): TeamMember {
+function mapApiTeamMember(member: {
+  id: string
+  name: string
+  role: string
+  email?: string
+  membershipId?: string
+  joinedAtUtc?: string
+}): TeamMember {
   return {
     id: member.id,
+    membershipId: member.membershipId,
     name: member.name,
+    email: member.email,
     role: member.role,
+    joinedAtUtc: member.joinedAtUtc,
     commissionType: 'percent',
     commissionValue: 0,
   }
@@ -122,20 +133,31 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
   const [team, setTeam] = useState<TeamMember[]>([])
   const [sales] = useState<SaleRecord[]>([])
 
-  const loadAll = useCallback(async (id: string) => {
-    const [profileRes, categoriesRes, servicesRes, clientsRes, appointmentsRes, quotesRes, teamRes] =
-      await Promise.allSettled([
-        api.business.getProfile(id),
-        api.business.categories.list(id),
-        api.business.services.list(id),
-        api.business.clients.list(id),
-        api.business.appointments.list(id),
-        api.business.quotes.list(id),
-        api.business.team.list(id),
-      ])
+  const clearWorkspace = useCallback(() => {
+    setProfileData(null)
+    setServices([])
+    setServiceCategories([])
+    setClients([])
+    setRawAppointments([])
+    setRawQuotes([])
+    setTeam([])
+  }, [])
 
-    if (profileRes.status === 'fulfilled') {
-      const p = profileRes.value
+  const loadAll = useCallback(
+    async (id: string) => {
+      clearWorkspace()
+
+      const [p, categories, serviceList, clientList, appointmentList, quoteList, teamList] =
+        await Promise.all([
+          api.business.getProfile(id),
+          api.business.categories.list(id),
+          api.business.services.list(id),
+          api.business.clients.list(id),
+          api.business.appointments.list(id),
+          api.business.quotes.list(id),
+          api.business.team.list(id),
+        ])
+
       const addressLine = [p.address, p.city, p.district].filter(Boolean).join(', ')
       setProfileData({
         id: p.id,
@@ -144,26 +166,15 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
         phone: p.phone,
         serviceBayCount: p.serviceBayCount ?? 4,
       })
-    }
-    if (categoriesRes.status === 'fulfilled') {
-      setServiceCategories(categoriesRes.value.map(mapApiCategory))
-    }
-    if (servicesRes.status === 'fulfilled') {
-      setServices(servicesRes.value.map(mapApiService))
-    }
-    if (clientsRes.status === 'fulfilled') {
-      setClients(clientsRes.value.map(mapApiClient))
-    }
-    if (appointmentsRes.status === 'fulfilled') {
-      setRawAppointments(appointmentsRes.value)
-    }
-    if (quotesRes.status === 'fulfilled') {
-      setRawQuotes(quotesRes.value)
-    }
-    if (teamRes.status === 'fulfilled') {
-      setTeam(teamRes.value.map(mapApiTeamMember))
-    }
-  }, [])
+      setServiceCategories(categories.map(mapApiCategory))
+      setServices(serviceList.map(mapApiService))
+      setClients(clientList.map(mapApiClient))
+      setRawAppointments(appointmentList)
+      setRawQuotes(quoteList)
+      setTeam(teamList.map(mapApiTeamMember))
+    },
+    [clearWorkspace],
+  )
 
   useEffect(() => {
     let cancelled = false
@@ -171,19 +182,31 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
     const init = async () => {
       setLoading(true)
       try {
-        let id = businessId
-        if (!id) {
-          const owned = await api.business.my()
-          if (owned.length === 0) return
-          setStoredBusinesses(owned.map((b) => ({ id: b.id, name: b.name, role: b.role })))
-          id = owned[0].id
-          if (!cancelled) setBusinessId(id)
+        const owned = await api.business.my()
+        if (owned.length === 0) {
+          clearWorkspace()
+          if (!cancelled) setBusinessId(null)
+          return
         }
+
+        setStoredBusinesses(owned.map((b) => ({ id: b.id, name: b.name, role: b.role })))
+
+        const allowedIds = new Set(owned.map((b) => b.id))
+        let id = businessId && allowedIds.has(businessId) ? businessId : owned[0].id
+
+        if (!cancelled && id !== businessId) {
+          setBusinessId(id)
+        }
+
         if (id && !cancelled) {
           await loadAll(id)
         }
       } catch (err) {
         console.error('[BusinessContext] Failed to load workspace data:', err)
+        clearWorkspace()
+        if (err instanceof ApiError && err.status === 403 && !cancelled) {
+          setBusinessId(null)
+        }
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -202,8 +225,12 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
 
   const profile = useMemo(() => {
     if (profileData) return profileData
-    // Fallback while profile is loading: derive from local setup draft
-    if (setupProfile?.businessName?.trim()) {
+    // Only use local setup draft when it matches the active workspace business.
+    if (
+      businessId &&
+      setupProfile?.id === businessId &&
+      setupProfile.businessName?.trim()
+    ) {
       return {
         id: setupProfile.id,
         name: setupProfile.businessName.trim(),
@@ -213,7 +240,7 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
       }
     }
     return null
-  }, [profileData, setupProfile])
+  }, [profileData, setupProfile, businessId])
 
   const businessName = profile?.name ?? 'Your business'
 
