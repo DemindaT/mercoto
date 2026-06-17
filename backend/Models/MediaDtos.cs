@@ -22,6 +22,7 @@ public static class MediaFieldKeys
 {
     public const string Avatar = "avatar";
     public const string PhotoUrls = "photoUrls";
+    public const string LogoUrl = "logoUrl";
     public const string DamagePhoto = "damagePhoto";
     public const string TriageProof = "triageProof";
 }

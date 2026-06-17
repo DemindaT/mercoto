@@ -199,8 +199,10 @@ export function BusinessCalendarView() {
         }}
         title={
           canDrag
-            ? `${ev.title} ${ev.subtitle ?? ''} — drag to reassign`
-            : `${ev.title} ${ev.subtitle ?? ''}`
+            ? `${ev.kind === 'appointment' && ev.subtitle ? `${ev.title} · ${ev.subtitle}` : ev.title} — drag to reassign`
+            : ev.kind === 'appointment' && ev.subtitle
+              ? `${ev.title} · ${ev.subtitle}`
+              : ev.title
         }
         draggable={canDrag}
         onDragStart={canDrag ? (e) => handleEventDragStart(ev, e) : undefined}
@@ -217,8 +219,20 @@ export function BusinessCalendarView() {
         <div className="biz-cal__event-time">
           {formatMinutesRange(ev.startMinutes, ev.endMinutes)}
         </div>
-        <div className="biz-cal__event-title">{ev.title}</div>
-        {ev.subtitle && <div className="biz-cal__event-subtitle">{ev.subtitle}</div>}
+        <div className="biz-cal__event-title">
+          {ev.kind === 'appointment' && ev.subtitle ? (
+            <>
+              <span>{ev.title}</span>
+              <span className="biz-cal__event-title-sep" aria-hidden>
+                {' '}
+                ·{' '}
+              </span>
+              <span>{ev.subtitle}</span>
+            </>
+          ) : (
+            ev.title
+          )}
+        </div>
       </div>
     )
   }

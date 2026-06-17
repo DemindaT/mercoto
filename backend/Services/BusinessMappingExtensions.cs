@@ -65,6 +65,33 @@ public static class BusinessMappingExtensions
         return JsonSerializer.Serialize(cleaned, JsonOptions);
     }
 
+    public static QuoteDigitalDetailsDto? DeserializeDigitalQuote(string? digitalQuoteJson)
+    {
+        if (string.IsNullOrWhiteSpace(digitalQuoteJson))
+        {
+            return null;
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<QuoteDigitalDetailsDto>(digitalQuoteJson, JsonOptions);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    public static string SerializeDigitalQuote(QuoteDigitalDetailsDto? digitalQuote)
+    {
+        if (digitalQuote is null)
+        {
+            return string.Empty;
+        }
+
+        return JsonSerializer.Serialize(digitalQuote, JsonOptions);
+    }
+
     public static ServiceCategoryDto ToDto(this BusinessServiceCategory category) => new()
     {
         Id = category.Id,
@@ -177,5 +204,6 @@ public static class BusinessMappingExtensions
             Quantity = item.Quantity,
             UnitPrice = item.UnitPrice,
         }).ToList(),
+        DigitalQuote = DeserializeDigitalQuote(quote.DigitalQuoteJson),
     };
 }

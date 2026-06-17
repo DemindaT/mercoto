@@ -135,6 +135,10 @@ public sealed class Business
     /// <summary>JSON array of service-center photo data URLs / links.</summary>
     public string PhotoUrlsJson { get; set; } = "[]";
 
+    /// <summary>Brand logo used on quotes, invoices, and public profile.</summary>
+    [MaxLength(2048)]
+    public string? LogoUrl { get; set; }
+
     /// <summary>JSON array of weekly opening hours (day, isOpen, slots).</summary>
     public string OpeningHoursJson { get; set; } = "[]";
 
@@ -315,6 +319,9 @@ public sealed class BusinessQuote
 
     /// <summary>JSON array of quote proof / damage photo URLs.</summary>
     public string PhotoUrlsJson { get; set; } = "[]";
+
+    /// <summary>Serialized tax, discount, notes, and other digital-quote metadata.</summary>
+    public string DigitalQuoteJson { get; set; } = string.Empty;
 
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;

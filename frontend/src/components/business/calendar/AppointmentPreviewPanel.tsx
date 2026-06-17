@@ -17,6 +17,7 @@ import {
   UserPlus,
   X,
 } from 'lucide-react'
+import { useBusiness } from '../../../context/BusinessContext'
 import { useApp } from '../../../context/AppContext'
 import { BUSINESS_DASHBOARD_PATH } from '../../../data/business'
 import type { AppointmentStatus, Booking, BookingServiceLine } from '../../../data/catalog'
@@ -26,6 +27,7 @@ import {
   sumBookingServiceTotal,
 } from '../../../lib/bookingServices'
 import { parseDateString } from '../../../lib/businessCalendarUtils'
+import { usePartnerBooking } from '../../../hooks/usePartnerBooking'
 import { AppointmentDatePicker } from './AppointmentDatePicker'
 import { PreviewAddServiceModal } from './PreviewAddServiceModal'
 
@@ -83,14 +85,25 @@ function statusOptionLabel(id: AppointmentStatus | 'cancel'): string {
   return STATUS_OPTIONS.find((o) => o.id === id)?.label ?? 'Booked'
 }
 
+function partnerStatusToApi(status: AppointmentStatus | 'cancel'): string {
+  if (status === 'cancel') return 'Cancelled'
+  const map: Record<AppointmentStatus, string> = {
+    booked: 'Booked',
+    confirmed: 'Confirmed',
+    arrived: 'Arrived',
+    started: 'InProgress',
+    no_show: 'NoShow',
+  }
+  return map[status]
+}
+
 function isWalkIn(booking: Booking): boolean {
   const label = booking.vehicleLabel?.trim()
   return !label || label.toLowerCase() === 'walk-in'
 }
 
 export function AppointmentPreviewPanel({ bookingId, onClose }: AppointmentPreviewPanelProps) {
-  const { getBooking } = useApp()
-  const booking = getBooking(bookingId)
+  const booking = usePartnerBooking(bookingId)
 
   useEffect(() => {
     const mobile = window.matchMedia('(max-width: 900px)').matches
@@ -123,38 +136,41 @@ export function AppointmentPreviewPanel({ bookingId, onClose }: AppointmentPrevi
     )
   }
 
-  return <PreviewContent bookingId={bookingId} onClose={onClose} />
+  return <PreviewContent booking={booking} onClose={onClose} />
 }
 
 function PreviewContent({
-  bookingId,
+  booking,
   onClose,
 }: {
-  bookingId: string
+  booking: Booking
   onClose: () => void
 }) {
-  const { getBooking, updateAppointmentStatus, rescheduleBooking, updateBookingServiceLines } =
-    useApp()
-  const booking = getBooking(bookingId)
+  const bookingId = booking.id
+  const { updateAppointmentStatus, rescheduleBooking, updateBookingServiceLines } = useApp()
+  const { appointments, updateAppointmentDbStatus, updateAppointmentPrice } = useBusiness()
+  const isDbAppointment = appointments.some((a) => a.id === bookingId)
   const [statusOpen, setStatusOpen] = useState(false)
   const [dateOpen, setDateOpen] = useState(false)
   const [addServiceOpen, setAddServiceOpen] = useState(false)
+  const [serviceLines, setServiceLines] = useState<BookingServiceLine[]>(() =>
+    getBookingServiceLines(booking),
+  )
   const statusWrapRef = useRef<HTMLDivElement>(null)
   const dateToggleRef = useRef<HTMLDivElement>(null)
   const dateDropdownRef = useRef<HTMLDivElement>(null)
 
-  const serviceLines = useMemo(
-    () => (booking ? getBookingServiceLines(booking) : []),
-    [booking],
-  )
+  useEffect(() => {
+    setServiceLines(getBookingServiceLines(booking))
+  }, [booking.id])
 
   const existingServiceIds = useMemo(
     () => new Set(serviceLines.map((l) => l.serviceId).filter((id): id is string => !!id)),
     [serviceLines],
   )
 
-  const total = booking ? sumBookingServiceTotal(serviceLines) : 0
-  const toPay = booking?.lockedInvoice?.grandTotal ?? total
+  const total = sumBookingServiceTotal(serviceLines)
+  const toPay = booking.lockedInvoice?.grandTotal ?? total
 
   useEffect(() => {
     if (!statusOpen && !dateOpen) return
@@ -189,17 +205,36 @@ function PreviewContent({
     }
   }, [statusOpen, dateOpen])
 
-  if (!booking) return null
-
   const walkIn = isWalkIn(booking)
   const jobPath = `${BUSINESS_DASHBOARD_PATH}/jobs/${booking.id}`
   const currentStatus = resolveAppointmentStatus(booking)
 
   const persistLines = (lines: BookingServiceLine[]) => {
+    setServiceLines(lines)
+    if (isDbAppointment) {
+      void updateAppointmentPrice(bookingId, sumBookingServiceTotal(lines))
+      return
+    }
     updateBookingServiceLines(bookingId, lines)
   }
 
+  const updateLinePrice = (lineId: string, price: number) => {
+    if (!Number.isFinite(price) || price < 0) return
+    const next = serviceLines.map((line) => (line.id === lineId ? { ...line, price } : line))
+    setServiceLines(next)
+  }
+
+  const commitLinePrice = (lineId: string, rawValue: string) => {
+    const price = Number.parseFloat(rawValue)
+    if (!Number.isFinite(price) || price < 0) return
+    const next = serviceLines.map((line) => (line.id === lineId ? { ...line, price } : line))
+    persistLines(next)
+  }
+
   const selectStatus = (id: AppointmentStatus | 'cancel') => {
+    if (isDbAppointment) {
+      void updateAppointmentDbStatus(bookingId, partnerStatusToApi(id))
+    }
     updateAppointmentStatus(bookingId, id)
     setStatusOpen(false)
     if (id === 'cancel') onClose()
@@ -208,13 +243,6 @@ function PreviewContent({
   const changeDate = (date: string) => {
     rescheduleBooking(bookingId, date, booking.time)
     setDateOpen(false)
-  }
-
-  const updateLinePrice = (lineId: string, price: number) => {
-    if (!Number.isFinite(price) || price < 0) return
-    persistLines(
-      serviceLines.map((line) => (line.id === lineId ? { ...line, price } : line)),
-    )
   }
 
   const removeLine = (lineId: string) => {
@@ -372,6 +400,7 @@ function PreviewContent({
                         onChange={(e) =>
                           updateLinePrice(line.id, Number.parseFloat(e.target.value) || 0)
                         }
+                        onBlur={(e) => commitLinePrice(line.id, e.target.value)}
                         aria-label={`Price for ${line.name}`}
                       />
                     </div>

@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from 'react'
 import type { BlockedTime, CalendarEvent, ServiceCenterClosure } from '../data/businessCalendar'
+import type { Booking } from '../data/catalog'
 import {
   blockedToCalendarEvent,
   bookingToCalendarEvent,
@@ -50,7 +51,7 @@ type BusinessCalendarContextValue = {
     notes?: string
     walkInLabel?: string
     vehicleLabel?: string
-  }) => void
+  }) => Promise<Booking | null>
   reassignAppointmentStaff: (bookingId: string, staffId: string) => void
 }
 
@@ -133,7 +134,7 @@ export function BusinessCalendarProvider({ children }: { children: ReactNode }) 
   )
 
   const createPartnerAppointment = useCallback(
-    (input: {
+    async (input: {
       staffId: string
       clientId?: string
       serviceId: string
@@ -163,9 +164,10 @@ export function BusinessCalendarProvider({ children }: { children: ReactNode }) 
         }
       }
 
-      void createAppointment({
+      return createAppointment({
         serviceId: service.id,
         clientId: input.clientId,
+        staffUserId: staff?.id,
         staffName: staff?.name ?? 'Team',
         vehicleLabel,
         date: input.date,

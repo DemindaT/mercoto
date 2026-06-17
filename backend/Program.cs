@@ -51,6 +51,16 @@ builder.Services
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.SigningKey)),
             ClockSkew = TimeSpan.FromSeconds(30),
         };
+
+        // Invalid/expired tokens must not block [AllowAnonymous] endpoints (e.g. public quote links).
+        options.Events = new JwtBearerEvents
+        {
+            OnAuthenticationFailed = context =>
+            {
+                context.NoResult();
+                return Task.CompletedTask;
+            },
+        };
     });
 
 builder.Services.AddAuthorization(options =>
@@ -107,7 +117,14 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     }
     else
     {
-        options.UseNpgsql(connectionString);
+        options.UseNpgsql(connectionString, npgsql =>
+        {
+            npgsql.EnableRetryOnFailure(
+                maxRetryCount: 3,
+                maxRetryDelay: TimeSpan.FromSeconds(8),
+                errorCodesToAdd: null);
+            npgsql.CommandTimeout(60);
+        });
     }
 });
 

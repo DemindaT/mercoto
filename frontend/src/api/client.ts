@@ -3,6 +3,7 @@ import type { BusinessDetail } from '../data/catalog'
 import {
   assertBusinessMembership,
   extractBusinessIdFromPath,
+  fetchOwnedBusinessDetails,
   invalidateOwnedBusinessCache,
   redirectToBusinessStores,
 } from '../lib/businessAccess'
@@ -121,8 +122,19 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (!res.ok) {
     let detail = `API ${res.status}: ${path}`
     try {
-      const body = (await res.json()) as { message?: string; title?: string; Message?: string }
-      detail = body.message ?? body.Message ?? body.title ?? detail
+      const body = (await res.json()) as {
+        message?: string
+        title?: string
+        Message?: string
+        errors?: Record<string, string[]>
+      }
+      const fieldErrors = body.errors
+        ? Object.values(body.errors).flat().filter(Boolean)
+        : []
+      detail =
+        fieldErrors.length > 0
+          ? fieldErrors.join(' ')
+          : (body.message ?? body.Message ?? body.title ?? detail)
     } catch {
       /* ignore */
     }
@@ -303,6 +315,7 @@ export interface BusinessAccountDetail {
   primaryCategoryId?: string
   relatedCategoryIds?: string[]
   photoUrls?: string[]
+  logoUrl?: string
   openingHours?: OpeningHoursDay[]
   serviceBayCount?: number
 }
@@ -423,6 +436,27 @@ export interface ApiQuote {
   updatedAtUtc: string
   photoUrls?: string[]
   lineItems: ApiQuoteLineItem[]
+  digitalQuote?: ApiQuoteDigitalDetails | null
+}
+
+export type ApiQuoteDigitalDetails = {
+  jobType?: string | null
+  subtotal: number
+  tax: number
+  taxRate?: number | null
+  discountAmount: number
+  discountType?: 'fixed' | 'percent' | null
+  discountValue?: number | null
+  invoiceNotes?: string | null
+  grandTotal: number
+  sentAtUtc?: string | null
+  validUntilUtc?: string | null
+  businessLogoUrl?: string | null
+  businessAddress?: string | null
+  businessCity?: string | null
+  businessDistrict?: string | null
+  businessPhone?: string | null
+  businessWebsite?: string | null
 }
 
 export interface UpsertQuotePayload {
@@ -434,6 +468,9 @@ export interface UpsertQuotePayload {
   estimateMax?: number | null
   photoUrls?: string[]
   lineItems: { description: string; quantity: number; unitPrice: number }[]
+  markAsSent?: boolean
+  notifyInbox?: boolean
+  digitalQuote?: ApiQuoteDigitalDetails | null
 }
 
 export interface SubmitConsumerQuotePayload {
@@ -491,6 +528,7 @@ export interface UpdateBusinessProfileRequest {
   primaryCategoryId?: string
   relatedCategoryIds?: string[]
   photoUrls?: string[]
+  logoUrl?: string
   openingHours?: OpeningHoursDay[]
 }
 
@@ -549,7 +587,7 @@ export const api = {
       }),
   },
   business: {
-    my: () => authRequest<BusinessAccountDetail[]>('/business/my'),
+    my: () => fetchOwnedBusinessDetails(),
     getProfile: (businessId: string) =>
       authRequest<BusinessAccountDetail>(`/business/${businessId}/profile`),
     updateProfile: (businessId: string, payload: UpdateBusinessProfileRequest) =>

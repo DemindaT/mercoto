@@ -141,7 +141,11 @@ export type BusinessWorkspaceProfile = {
   id: string
   name: string
   addressLine: string
+  address?: string
+  city?: string
+  district?: string
   phone: string
+  logoUrl?: string
   serviceBayCount: number
 }
 

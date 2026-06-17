@@ -100,6 +100,20 @@ export function rangesOverlap(
   return aStart < bEnd && bStart < aEnd
 }
 
+/** Pulls the registration plate from labels like "Toyota Axio · CAB-3491". */
+function extractPlateFromVehicleLabel(label: string | undefined): string | undefined {
+  const trimmed = label?.trim()
+  if (!trimmed || trimmed.toLowerCase() === 'walk-in') return undefined
+
+  const parts = trimmed.split(/\s*[·•]\s*|\s+[-–—]\s+/)
+  if (parts.length > 1) {
+    const plate = parts[parts.length - 1]?.trim()
+    if (plate) return plate
+  }
+
+  return undefined
+}
+
 export function bookingToCalendarEvent(
   booking: Booking,
   defaultStaffId: string,
@@ -110,6 +124,8 @@ export function bookingToCalendarEvent(
     startMinutes + (booking.durationMinutes || 60),
     CALENDAR_DAY_END_MIN,
   )
+  const service = booking.serviceName?.trim() || 'Service'
+  const plate = extractPlateFromVehicleLabel(booking.vehicleLabel)
   return {
     id: `bk-${booking.id}`,
     kind: 'appointment',
@@ -117,8 +133,8 @@ export function bookingToCalendarEvent(
     date: booking.date,
     startMinutes,
     endMinutes,
-    title: booking.serviceName,
-    subtitle: booking.vehicleLabel ?? 'Walk-in',
+    title: service,
+    subtitle: plate,
     bookingId: booking.id,
     clientName: booking.vehicleLabel,
   }

@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowUpDown, CalendarPlus, ChevronDown, Search } from 'lucide-react'
+import { ArrowUpDown, CalendarPlus, ChevronDown, Filter, Search } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
 import { useBusiness } from '../../context/BusinessContext'
 import { BUSINESS_DASHBOARD_PATH, formatLKR } from '../../data/business'
 import { AppointmentFilterDatePicker } from '../../components/business/appointments/AppointmentFilterDatePicker'
 import {
+  APPOINTMENT_STATUS_FILTER_OPTIONS,
   appointmentStatusLabel,
   appointmentStatusTone,
+  appointmentRowIsInactive,
   filterAppointmentBookings,
   formatAppointmentDateHeading,
   formatAppointmentTime,
@@ -16,6 +18,7 @@ import {
   sortAppointmentBookings,
   toAppointmentListItem,
   type AppointmentSort,
+  type AppointmentStatusFilter,
 } from '../../lib/businessAppointmentsList'
 import { mergeBookingSources } from '../../lib/businessApiMappers'
 import '../../business/business-appointments.css'
@@ -31,6 +34,7 @@ export function BusinessAppointmentsPage() {
   const { profile, clients, appointments } = useBusiness()
   const [query, setQuery] = useState('')
   const [dateFilter, setDateFilter] = useState<string | null>(null)
+  const [statusFilter, setStatusFilter] = useState<AppointmentStatusFilter>('all')
   const [sort, setSort] = useState<AppointmentSort>('date-desc')
 
   const businessId = profile?.id ?? ''
@@ -39,16 +43,22 @@ export function BusinessAppointmentsPage() {
   const allAppointments = useMemo(
     () =>
       mergeBookingSources(
-        appointments.filter((b) => b.status !== 'cancelled'),
+        appointments,
         getPartnerAppointmentBookings(bookings, businessId, businessName),
       ),
     [appointments, bookings, businessId, businessName],
   )
 
   const filteredAppointments = useMemo(() => {
-    const filtered = filterAppointmentBookings(allAppointments, query, clients, dateFilter)
+    const filtered = filterAppointmentBookings(
+      allAppointments,
+      query,
+      clients,
+      dateFilter,
+      statusFilter,
+    )
     return sortAppointmentBookings(filtered, sort, clients)
-  }, [allAppointments, query, clients, dateFilter, sort])
+  }, [allAppointments, query, clients, dateFilter, statusFilter, sort])
 
   const grouped = useMemo(
     () => groupAppointmentsByDate(filteredAppointments, sort, clients),
@@ -62,7 +72,7 @@ export function BusinessAppointmentsPage() {
         <header className="biz-appts__head">
           <div className="biz-appts__title-row">
             <h1 className="biz-appts__title">Appointments</h1>
-            <span className="biz-appts__count">{allAppointments.length}</span>
+            <span className="biz-appts__count">{filteredAppointments.length}</span>
           </div>
           <div className="biz-appts__head-actions">
             <Link
@@ -84,6 +94,24 @@ export function BusinessAppointmentsPage() {
         <div className="biz-appts__toolbar">
           <div className="biz-appts__toolbar-filters">
             <AppointmentFilterDatePicker value={dateFilter} onChange={setDateFilter} />
+            <div className="biz-appts__status-filter">
+              <div className="biz-appts__sort-wrap">
+                <Filter className="biz-appts__sort-icon" aria-hidden />
+                <select
+                  className="biz-appts__sort-select"
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value as AppointmentStatusFilter)}
+                  aria-label="Filter by status"
+                >
+                  {APPOINTMENT_STATUS_FILTER_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="biz-appts__sort-chevron" aria-hidden />
+              </div>
+            </div>
             <label className="biz-appts__search">
               <Search className="biz-appts__search-icon" aria-hidden />
               <input
@@ -136,11 +164,12 @@ export function BusinessAppointmentsPage() {
                   {group.items.map((booking) => {
                     const item = toAppointmentListItem(booking, clients)
                     const tone = appointmentStatusTone(item)
+                    const inactive = appointmentRowIsInactive(item)
                     return (
                       <li key={booking.id}>
                         <Link
                           to={`${BUSINESS_DASHBOARD_PATH}/jobs/${booking.id}`}
-                          className="biz-appts__row"
+                          className={`biz-appts__row${inactive ? ' biz-appts__row--inactive' : ''}`}
                         >
                           <span className="biz-appts__time">{formatAppointmentTime(item.time)}</span>
                           <div className="biz-appts__client">

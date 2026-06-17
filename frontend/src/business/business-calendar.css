@@ -427,6 +427,11 @@
   color: #fff;
   border: 1px solid rgba(255, 255, 255, 0.22);
   box-shadow: var(--cal-shadow), var(--cal-event-glow);
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.45rem 0.65rem;
+  min-height: 0;
 }
 
 .biz-cal__event--appointment[draggable='true'] {
@@ -489,11 +494,25 @@
 }
 
 .biz-cal__event--appointment .biz-cal__event-title {
-  font-size: 1rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  margin-top: 0;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+  flex-shrink: 0;
 }
 
-.biz-cal__event--appointment .biz-cal__event-subtitle {
-  font-size: 0.875rem;
+.biz-cal__event--appointment .biz-cal__event-title-sep {
+  font-size: inherit;
+  font-weight: inherit;
+  opacity: 0.85;
+}
+
+.biz-cal__event--appointment .biz-cal__event-time {
+  flex-shrink: 0;
 }
 
 /* Now line */

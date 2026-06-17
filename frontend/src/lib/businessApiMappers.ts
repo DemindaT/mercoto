@@ -156,6 +156,7 @@ export function mapApiQuoteToRequest(
     businessName,
     businessImageUrl: '',
     vehicleLabel: quote.vehicleLabel,
+    jobType: quote.digitalQuote?.jobType as QuoteRequest['jobType'],
     description: quote.description,
     photoUrls: quote.photoUrls ?? [],
     status: mapDbQuoteStatus(quote.status),
@@ -164,7 +165,7 @@ export function mapApiQuoteToRequest(
     estimateMin: quote.estimateMin ?? undefined,
     estimateMax: quote.estimateMax ?? undefined,
     digitalQuote:
-      quote.lineItems.length > 0
+      quote.digitalQuote
         ? {
             lineItems: quote.lineItems.map((item) => ({
               id: item.id,
@@ -172,11 +173,30 @@ export function mapApiQuoteToRequest(
               quantity: item.quantity,
               unitPrice: item.unitPrice,
             })),
-            subtotal,
-            tax: 0,
-            grandTotal: subtotal,
-            sentAt: quote.updatedAtUtc,
+            subtotal: quote.digitalQuote.subtotal,
+            tax: quote.digitalQuote.tax,
+            taxRate: quote.digitalQuote.taxRate ?? undefined,
+            discountAmount: quote.digitalQuote.discountAmount,
+            discountType: quote.digitalQuote.discountType ?? undefined,
+            discountValue: quote.digitalQuote.discountValue ?? undefined,
+            grandTotal: quote.digitalQuote.grandTotal,
+            invoiceNotes: quote.digitalQuote.invoiceNotes ?? undefined,
+            sentAt: quote.digitalQuote.sentAtUtc ?? quote.updatedAtUtc,
+            validUntil: quote.digitalQuote.validUntilUtc ?? undefined,
           }
-        : undefined,
+        : quote.lineItems.length > 0
+          ? {
+              lineItems: quote.lineItems.map((item) => ({
+                id: item.id,
+                description: item.description,
+                quantity: item.quantity,
+                unitPrice: item.unitPrice,
+              })),
+              subtotal,
+              tax: 0,
+              grandTotal: quote.bidAmount ?? subtotal,
+              sentAt: quote.updatedAtUtc,
+            }
+          : undefined,
   }
 }

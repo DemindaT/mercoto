@@ -444,7 +444,44 @@
 }
 
 .bs-setup__photo-upload {
-  margin-top: 2.5rem;
+  margin-top: 0;
+}
+
+.bs-setup__media {
+  display: grid;
+  gap: 1.75rem;
+  margin-top: 2rem;
+}
+
+@media (min-width: 768px) {
+  .bs-setup__media {
+    grid-template-columns: minmax(11rem, 14rem) minmax(0, 1fr);
+    align-items: start;
+    gap: 2rem;
+  }
+}
+
+.bs-setup__media-label {
+  margin: 0 0 0.25rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #18181b;
+}
+
+.bs-setup__media-hint {
+  margin: 0 0 0.85rem;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: #71717a;
+}
+
+.bs-setup__review-logo {
+  height: 4rem;
+  width: 4rem;
+  border-radius: 0.75rem;
+  border: 1px solid #e4e4e7;
+  object-fit: contain;
+  background: #fafafa;
 }
 
 .bs-setup__photo-upload--error .bs-setup__photo-dropzone,

@@ -1,24 +1,22 @@
+import type { BusinessAccountDetail } from '../api/client'
 import { getAccessToken, setStoredBusinesses } from './authSession'
 
 const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:5294/api'
 
 type OwnedBusiness = { id: string; name: string; role: string }
 
-let ownedCache: { businesses: OwnedBusiness[]; fetchedAt: number } | null = null
+let ownedDetailCache: { businesses: BusinessAccountDetail[]; fetchedAt: number } | null = null
+let ownedInFlight: Promise<BusinessAccountDetail[]> | null = null
 const CACHE_MS = 30_000
 
 const BUSINESS_SCOPED_PATH =
   /^\/business\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/|$)/i
 
 export function invalidateOwnedBusinessCache(): void {
-  ownedCache = null
+  ownedDetailCache = null
 }
 
-export async function fetchOwnedBusinesses(force = false): Promise<OwnedBusiness[]> {
-  if (!force && ownedCache && Date.now() - ownedCache.fetchedAt < CACHE_MS) {
-    return ownedCache.businesses
-  }
-
+async function fetchOwnedBusinessDetailsFromApi(): Promise<BusinessAccountDetail[]> {
   const token = getAccessToken()
   if (!token) {
     throw requestError('Not authenticated', 401)
@@ -34,18 +32,40 @@ export async function fetchOwnedBusinesses(force = false): Promise<OwnedBusiness
   if (!res.ok) {
     let detail = `API ${res.status}: /business/my`
     try {
-      const body = (await res.json()) as { message?: string; Message?: string }
-      detail = body.message ?? body.Message ?? detail
+      const body = (await res.json()) as { message?: string; Message?: string; title?: string }
+      detail = body.message ?? body.Message ?? body.title ?? detail
     } catch {
       /* ignore */
     }
     throw requestError(detail, res.status)
   }
 
-  const businesses = (await res.json()) as OwnedBusiness[]
-  ownedCache = { businesses, fetchedAt: Date.now() }
-  setStoredBusinesses(businesses.map((b) => ({ id: b.id, name: b.name, role: b.role })))
+  const businesses = (await res.json()) as BusinessAccountDetail[]
+  ownedDetailCache = { businesses, fetchedAt: Date.now() }
+  setStoredBusinesses(
+    businesses.map((b) => ({ id: b.id, name: b.name, role: b.role })),
+  )
   return businesses
+}
+
+/** Cached, deduplicated fetch of the signed-in user's businesses. */
+export async function fetchOwnedBusinessDetails(force = false): Promise<BusinessAccountDetail[]> {
+  if (!force && ownedDetailCache && Date.now() - ownedDetailCache.fetchedAt < CACHE_MS) {
+    return ownedDetailCache.businesses
+  }
+
+  if (!ownedInFlight) {
+    ownedInFlight = fetchOwnedBusinessDetailsFromApi().finally(() => {
+      ownedInFlight = null
+    })
+  }
+
+  return ownedInFlight
+}
+
+export async function fetchOwnedBusinesses(force = false): Promise<OwnedBusiness[]> {
+  const businesses = await fetchOwnedBusinessDetails(force)
+  return businesses.map((b) => ({ id: b.id, name: b.name, role: b.role }))
 }
 
 export async function assertBusinessMembership(businessId: string): Promise<void> {

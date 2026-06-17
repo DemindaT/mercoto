@@ -90,6 +90,10 @@ public sealed class MediaDatabaseSyncService(
                     await RemoveFromBusinessGalleryAsync(binding.EntityId, publicUrl, cancellationToken);
                     break;
 
+                case MediaEntityTypes.Business when binding.Field.Equals(MediaFieldKeys.LogoUrl, StringComparison.OrdinalIgnoreCase):
+                    await ClearBusinessLogoAsync(binding.EntityId, publicUrl, cancellationToken);
+                    break;
+
                 case MediaEntityTypes.Quote when binding.Field.Equals(MediaFieldKeys.PhotoUrls, StringComparison.OrdinalIgnoreCase):
                     await RemoveFromQuotePhotosAsync(binding.EntityId, publicUrl, cancellationToken);
                     break;
@@ -150,6 +154,10 @@ public sealed class MediaDatabaseSyncService(
                 {
                     await AppendToBusinessGalleryAsync(binding.EntityId, publicUrl, cancellationToken);
                 }
+                break;
+
+            case MediaEntityTypes.Business when binding.Field.Equals(MediaFieldKeys.LogoUrl, StringComparison.OrdinalIgnoreCase):
+                await SetBusinessLogoAsync(binding.EntityId, publicUrl, cancellationToken);
                 break;
 
             case MediaEntityTypes.Quote when binding.Field.Equals(MediaFieldKeys.PhotoUrls, StringComparison.OrdinalIgnoreCase):
@@ -309,6 +317,25 @@ public sealed class MediaDatabaseSyncService(
             .ToList();
 
         business.PhotoUrlsJson = BusinessMappingExtensions.SerializeIncludes(photos);
+    }
+
+    private async Task SetBusinessLogoAsync(Guid businessId, string publicUrl, CancellationToken cancellationToken)
+    {
+        var business = await db.Businesses.FirstOrDefaultAsync(x => x.Id == businessId, cancellationToken)
+            ?? throw new KeyNotFoundException("Business not found.");
+
+        business.LogoUrl = publicUrl;
+    }
+
+    private async Task ClearBusinessLogoAsync(Guid businessId, string publicUrl, CancellationToken cancellationToken)
+    {
+        var business = await db.Businesses.FirstOrDefaultAsync(x => x.Id == businessId, cancellationToken)
+            ?? throw new KeyNotFoundException("Business not found.");
+
+        if (string.Equals(business.LogoUrl, publicUrl, StringComparison.OrdinalIgnoreCase))
+        {
+            business.LogoUrl = null;
+        }
     }
 
     private async Task AppendToQuotePhotosAsync(Guid quoteId, string publicUrl, CancellationToken cancellationToken)

@@ -836,6 +836,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         tax: number
         grandTotal: number
         invoiceNotes?: string
+        validUntil?: string
       },
     ) => {
       setQuotes((prev) => {
@@ -850,7 +851,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           bidAmount: payload.grandTotal,
           estimateMin: Math.max(0, payload.subtotal - spread),
           estimateMax: payload.grandTotal + spread,
-          bidNote: `Digital quote with ${payload.lineItems.length} line item(s). Valid for 7 days.`,
+          bidNote: `Digital quote with ${payload.lineItems.length} line item(s).`,
           bidDurationMin: base.bidDurationMin ?? 120,
           digitalQuote: {
             lineItems: payload.lineItems,
@@ -859,6 +860,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             grandTotal: payload.grandTotal,
             invoiceNotes: payload.invoiceNotes?.trim() || undefined,
             sentAt,
+            validUntil: payload.validUntil,
           },
         }
 

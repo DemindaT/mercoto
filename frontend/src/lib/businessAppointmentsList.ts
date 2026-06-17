@@ -1,7 +1,6 @@
 import type { Booking } from '../data/catalog'
 import type { BusinessClient } from '../data/business'
 import { addDays, parseDateString, toDateString } from './businessCalendarUtils'
-import { getOverviewBookings } from './businessOverviewStats'
 import { getBookingServiceLines, sumBookingServiceTotal } from './bookingServices'
 
 export type AppointmentListItem = {
@@ -18,6 +17,32 @@ export type AppointmentListItem = {
 }
 
 export type AppointmentSort = 'date-desc' | 'date-asc' | 'client-asc'
+
+export type AppointmentStatusFilter =
+  | 'all'
+  | 'booked'
+  | 'confirmed'
+  | 'arrived'
+  | 'started'
+  | 'in_progress'
+  | 'completed'
+  | 'no_show'
+  | 'cancelled'
+
+export const APPOINTMENT_STATUS_FILTER_OPTIONS: {
+  value: AppointmentStatusFilter
+  label: string
+}[] = [
+  { value: 'all', label: 'All statuses' },
+  { value: 'booked', label: 'Booked' },
+  { value: 'confirmed', label: 'Confirmed' },
+  { value: 'arrived', label: 'Arrived' },
+  { value: 'started', label: 'Started' },
+  { value: 'in_progress', label: 'In progress' },
+  { value: 'completed', label: 'Completed' },
+  { value: 'no_show', label: 'No show' },
+  { value: 'cancelled', label: 'Cancelled' },
+]
 
 function bookingAmount(booking: Booking): number {
   return sumBookingServiceTotal(getBookingServiceLines(booking))
@@ -79,11 +104,28 @@ export function toAppointmentListItem(
 export function getPartnerAppointmentBookings(
   bookings: Booking[],
   businessId: string,
-  businessName: string,
+  _businessName: string,
 ): Booking[] {
-  return getOverviewBookings(bookings, businessId, businessName).filter(
-    (booking) => booking.status !== 'cancelled',
-  )
+  return bookings.filter((b) => businessId !== '' && b.businessId === businessId)
+}
+
+export function resolveAppointmentStatusKey(booking: Booking): AppointmentStatusFilter {
+  if (booking.status === 'cancelled') return 'cancelled'
+  if (booking.status === 'completed') return 'completed'
+  if (booking.status === 'in_progress') return 'in_progress'
+  if (booking.appointmentStatus === 'no_show') return 'no_show'
+  if (booking.appointmentStatus === 'started') return 'started'
+  if (booking.appointmentStatus === 'arrived') return 'arrived'
+  if (booking.appointmentStatus === 'confirmed') return 'confirmed'
+  return 'booked'
+}
+
+function matchesAppointmentStatusFilter(
+  booking: Booking,
+  statusFilter: AppointmentStatusFilter,
+): boolean {
+  if (statusFilter === 'all') return true
+  return resolveAppointmentStatusKey(booking) === statusFilter
 }
 
 export function filterAppointmentBookings(
@@ -91,8 +133,9 @@ export function filterAppointmentBookings(
   query: string,
   clients: BusinessClient[],
   dateFilter: string | null = null,
+  statusFilter: AppointmentStatusFilter = 'all',
 ): Booking[] {
-  let result = bookings
+  let result = bookings.filter((booking) => matchesAppointmentStatusFilter(booking, statusFilter))
 
   if (dateFilter) {
     result = result.filter((booking) => booking.date === dateFilter)
@@ -203,6 +246,7 @@ export function formatAppointmentTime(time: string): string {
 }
 
 export function appointmentStatusLabel(item: AppointmentListItem): string {
+  if (item.status === 'cancelled') return 'Cancelled'
   if (item.status === 'completed') return 'Completed'
   if (item.status === 'in_progress') return 'In progress'
   if (item.appointmentStatus === 'confirmed') return 'Confirmed'
@@ -213,8 +257,14 @@ export function appointmentStatusLabel(item: AppointmentListItem): string {
 }
 
 export function appointmentStatusTone(item: AppointmentListItem): string {
+  if (item.status === 'cancelled') return 'muted'
   if (item.status === 'completed') return 'completed'
   if (item.status === 'in_progress' || item.appointmentStatus === 'started') return 'active'
   if (item.appointmentStatus === 'no_show') return 'muted'
   return 'upcoming'
+}
+
+/** Cancelled and no-show rows render as faded / inactive in the list. */
+export function appointmentRowIsInactive(item: AppointmentListItem): boolean {
+  return item.status === 'cancelled' || item.appointmentStatus === 'no_show'
 }

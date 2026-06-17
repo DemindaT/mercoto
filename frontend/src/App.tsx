@@ -43,6 +43,7 @@ import { BusinessSettingsPage } from './pages/business/BusinessSettingsPage'
 import { BusinessCalendarPage } from './pages/business/BusinessCalendarPage'
 import { BusinessQuotesPage } from './pages/business/BusinessQuotesPage'
 import { BusinessQuoteBuilderPage } from './pages/business/BusinessQuoteBuilderPage'
+import { BusinessCreateQuotePage } from './pages/business/BusinessCreateQuotePage'
 import { BusinessSentQuotePage } from './pages/business/BusinessSentQuotePage'
 import { BusinessJobsPage } from './pages/business/BusinessJobsPage'
 import { BusinessJobDetailPage } from './pages/business/BusinessJobDetailPage'
@@ -54,6 +55,7 @@ import { MessagesPage } from './pages/MessagesPage'
 import { OnboardingPage } from './pages/OnboardingPage'
 import { OtpLoginPage } from './pages/OtpLoginPage'
 import { PaymentPage } from './pages/PaymentPage'
+import { PublicQuotePage } from './pages/PublicQuotePage'
 import { ProfilePage } from './pages/ProfilePage'
 import { QuoteDetailPage } from './pages/QuoteDetailPage'
 import { QuoteSchedulePage } from './pages/QuoteSchedulePage'
@@ -99,6 +101,7 @@ function AppRoutes() {
         <Route path="/signup" element={<LoginPage initialMode="signup" />} />
         <Route path="/" element={<RootRoute />} />
         <Route path="/for-business" element={<ForBusinessPage />} />
+        <Route path="/q/:quoteId" element={<PublicQuotePage />} />
         <Route path="/for-business/signup" element={<ForBusinessSignupPage />} />
         <Route element={<RequireAuthRoute />}>
           <Route path="/for-business/choose" element={<ForBusinessChoosePage />} />
@@ -117,6 +120,7 @@ function AppRoutes() {
             <Route element={<BusinessDashboardGate />}>
               <Route index element={<BusinessDashboardHomePage />} />
               <Route path="quotes" element={<BusinessQuotesPage />} />
+              <Route path="quotes/new" element={<BusinessCreateQuotePage />} />
               <Route path="quotes/:quoteId/build" element={<BusinessQuoteBuilderPage />} />
               <Route path="quotes/:quoteId" element={<BusinessSentQuotePage />} />
               <Route path="jobs" element={<BusinessJobsPage />} />

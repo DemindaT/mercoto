@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowRight, FileText, Inbox } from 'lucide-react'
+import { ArrowRight, FileText, Inbox, Plus } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
 import { useBusiness } from '../../context/BusinessContext'
 import { BUSINESS_DASHBOARD_PATH, formatLKR } from '../../data/business'
@@ -81,6 +81,10 @@ export function BusinessQuotesPage() {
 
       <header className="biz-quotes__header biz-quotes__header--simple">
         <h1 className="biz-quotes__title">Quotes</h1>
+        <Link to={`${BUSINESS_DASHBOARD_PATH}/quotes/new`} className="biz-quotes__cta">
+          <Plus className="h-4 w-4" aria-hidden />
+          Create quote
+        </Link>
       </header>
 
       <div className="biz-quotes__filters" role="tablist" aria-label="Filter quotes">

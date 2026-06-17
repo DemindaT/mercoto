@@ -568,7 +568,7 @@ export function CalendarAddAppointmentModal({
 
   const staffName = team.find((t) => t.id === staffId)?.name ?? 'Team'
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!serviceId) {
       toast.error('Select a service', {
         message: 'Choose a service for this appointment before saving.',
@@ -581,6 +581,12 @@ export function CalendarAddAppointmentModal({
       })
       return
     }
+    if (services.length === 0) {
+      toast.error('No services loaded', {
+        message: 'Wait for your catalog to load, or add a service first.',
+      })
+      return
+    }
 
     const base = {
       staffId,
@@ -590,20 +596,35 @@ export function CalendarAddAppointmentModal({
       durationMin,
     }
 
-    if (clientSelection?.mode === 'client') {
-      createPartnerAppointment({ ...base, clientId: clientSelection.clientId })
-    } else if (clientSelection?.mode === 'walk-in') {
-      createPartnerAppointment({
-        ...base,
-        walkInLabel: clientSelection.guestName,
+    try {
+      let created = null
+      if (clientSelection?.mode === 'client') {
+        created = await createPartnerAppointment({ ...base, clientId: clientSelection.clientId })
+      } else if (clientSelection?.mode === 'walk-in') {
+        created = await createPartnerAppointment({
+          ...base,
+          walkInLabel: clientSelection.guestName,
+        })
+      } else {
+        created = await createPartnerAppointment(base)
+      }
+
+      if (!created) {
+        toast.error('Could not book appointment', {
+          message: 'The selected service is no longer available. Refresh and try again.',
+        })
+        return
+      }
+
+      toast.success('Appointment booked', {
+        message: `${appointmentDate} at ${selectedTime} with ${staffName}.`,
       })
-    } else {
-      createPartnerAppointment(base)
+      onClose()
+    } catch (err) {
+      toast.error('Could not book appointment', {
+        message: err instanceof Error ? err.message : 'Please try again.',
+      })
     }
-    toast.success('Appointment booked', {
-      message: `${appointmentDate} at ${selectedTime} with ${staffName}.`,
-    })
-    onClose()
   }
 
   return (

@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react'
 import { SentQuotePreviewModal } from '../../components/business/quotes/SentQuotePreviewModal'
 import { QuoteBuilder } from '../../components/business/operations/QuoteBuilder'
 import type { DigitalQuotePayload } from '../../components/business/operations/QuoteBuilder'
+import { useToast } from '../../components/ui/ToastProvider'
 import { useApp } from '../../context/AppContext'
 import { useBusiness } from '../../context/BusinessContext'
 import { BUSINESS_DASHBOARD_PATH } from '../../data/business'
@@ -11,6 +12,7 @@ import type { QuoteRequest } from '../../data/flows'
 import { isQuoteSent, mergePartnerQuotes } from '../../data/businessQuotes'
 import { getQuoteJobTypeLabel } from '../../data/flows'
 import { mergeQuoteSources } from '../../lib/businessApiMappers'
+import { toApiDigitalQuote } from '../../lib/quoteDigitalApi'
 import '../../business/business-quotes.css'
 
 function buildSentQuote(base: QuoteRequest, payload: DigitalQuotePayload): QuoteRequest {
@@ -24,9 +26,14 @@ function buildSentQuote(base: QuoteRequest, payload: DigitalQuotePayload): Quote
       lineItems: payload.lineItems,
       subtotal: payload.subtotal,
       tax: payload.tax,
+      taxRate: payload.taxRate,
+      discountAmount: payload.discountAmount,
+      discountType: payload.discountType,
+      discountValue: payload.discountValue,
       grandTotal: payload.grandTotal,
       invoiceNotes: payload.invoiceNotes,
       sentAt,
+      validUntil: payload.validUntil,
     },
   }
 }
@@ -34,9 +41,11 @@ function buildSentQuote(base: QuoteRequest, payload: DigitalQuotePayload): Quote
 export function BusinessQuoteBuilderPage() {
   const { quoteId } = useParams<{ quoteId: string }>()
   const navigate = useNavigate()
+  const toast = useToast()
   const { quotes, submitDigitalQuote } = useApp()
   const { profile, quoteRequests, sendQuote } = useBusiness()
   const [previewQuote, setPreviewQuote] = useState<QuoteRequest | null>(null)
+  const [shareEnabled, setShareEnabled] = useState(false)
 
   const businessId = profile?.id ?? ''
   const allQuotes = mergeQuoteSources(quoteRequests, mergePartnerQuotes(quotes, businessId))
@@ -90,22 +99,38 @@ export function BusinessQuoteBuilderPage() {
           description: quote.description,
           photoUrls: quote.photoUrls,
         }}
+        showPricingControls
         onSend={(payload) => {
           if (!quoteId) return
           const isDbQuote = quoteRequests.some((q) => q.id === quoteId)
-          if (isDbQuote) {
-            void sendQuote(quoteId, {
-              bidAmount: payload.grandTotal,
-              lineItems: payload.lineItems.map((item) => ({
-                description: item.description,
-                quantity: item.quantity,
-                unitPrice: item.unitPrice,
-              })),
-            })
-          } else {
-            submitDigitalQuote(quoteId, payload)
-          }
-          setPreviewQuote(buildSentQuote(quote, payload))
+          void (async () => {
+            if (isDbQuote) {
+              const saved = await sendQuote(quoteId, {
+                bidAmount: payload.grandTotal,
+                lineItems: payload.lineItems.map((item) => ({
+                  description: item.description,
+                  quantity: item.quantity,
+                  unitPrice: item.unitPrice,
+                })),
+                digitalQuote: toApiDigitalQuote(quote.jobType, payload, {
+                  logoUrl: profile?.logoUrl,
+                  address: profile?.address,
+                  city: profile?.city,
+                  district: profile?.district,
+                  phone: profile?.phone,
+                }),
+              })
+              if (!saved) {
+                toast.error('Could not send quote', { message: 'Please try again.' })
+                return
+              }
+              setShareEnabled(true)
+            } else {
+              submitDigitalQuote(quoteId, payload)
+              setShareEnabled(false)
+            }
+            setPreviewQuote(buildSentQuote(quote, payload))
+          })()
         }}
       />
 
@@ -114,6 +139,7 @@ export function BusinessQuoteBuilderPage() {
         quote={previewQuote}
         workshopName={profile?.name ?? quote.businessName}
         onClose={closePreview}
+        showShareActions={shareEnabled}
       />
     </div>
   )

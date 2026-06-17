@@ -32,6 +32,73 @@ public sealed class SecurityAuditTests : IClassFixture<MercotoApiFactory>
     }
 
     [Fact]
+    public async Task PublicQuotes_IsAnonymous_ForSentQuotes()
+    {
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        var owner = await db.Users.FirstAsync(x => x.Email == "owner@mercoto.dev");
+        var businessId = await db.BusinessMemberships
+            .Where(x => x.UserId == owner.Id)
+            .Select(x => x.BusinessId)
+            .FirstAsync();
+
+        var devResponse = await _client.PostAsync("/api/auth/dev-token", null);
+        Assert.Equal(HttpStatusCode.OK, devResponse.StatusCode);
+        var auth = await devResponse.Content.ReadFromJsonAsync<JsonElement>();
+        var token = auth.GetProperty("accessToken").GetString()
+            ?? throw new InvalidOperationException("Dev token response missing accessToken.");
+
+        using var createRequest = new HttpRequestMessage(HttpMethod.Post, $"/api/business/{businessId}/quotes")
+        {
+            Content = JsonContent.Create(new
+            {
+                vehicleLabel = "Toyota Axio · TEST-1234",
+                description = "Public link test quote",
+                bidAmount = 25000m,
+                lineItems = new[]
+                {
+                    new { description = "Labour", quantity = 1m, unitPrice = 25000m },
+                },
+                markAsSent = true,
+                notifyInbox = false,
+            }),
+        };
+        createRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        var createResponse = await _client.SendAsync(createRequest);
+        Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
+        var created = await createResponse.Content.ReadFromJsonAsync<JsonElement>();
+        var quoteId = created.GetProperty("id").GetGuid();
+
+        var publicResponse = await _client.GetAsync($"/api/public/quotes/{quoteId}");
+
+        Assert.Equal(HttpStatusCode.OK, publicResponse.StatusCode);
+        var publicBody = await publicResponse.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Toyota Axio · TEST-1234", publicBody.GetProperty("vehicleLabel").GetString());
+        Assert.True(publicBody.TryGetProperty("businessAddress", out var address));
+        Assert.False(string.IsNullOrWhiteSpace(address.GetString()));
+        Assert.True(publicBody.TryGetProperty("businessPhone", out var phone));
+        Assert.False(string.IsNullOrWhiteSpace(phone.GetString()));
+        Assert.True(publicBody.TryGetProperty("createdAtUtc", out _));
+    }
+
+    [Fact]
+    public async Task PublicQuotes_ReturnsNotFound_ForPendingQuotes()
+    {
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var pendingQuoteId = await db.Quotes
+            .Where(x => x.Status == Mercoto.Api.Models.QuoteStatus.Pending)
+            .Select(x => x.Id)
+            .FirstAsync();
+
+        var response = await _client.GetAsync($"/api/public/quotes/{pendingQuoteId}");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Businesses_List_RequiresAuthentication()
     {
         var response = await _client.GetAsync("/api/businesses");

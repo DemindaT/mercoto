@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api/client'
-import { getStoredBusinesses, setStoredBusinesses } from '../lib/authSession'
+import { getStoredBusinesses } from '../lib/authSession'
 
 /** Resolves the authenticated user's primary business id for cloud media uploads. */
 export function useOwnedBusinessId(): string | undefined {
@@ -20,13 +20,6 @@ export function useOwnedBusinessId(): string | undefined {
       try {
         const owned = await api.business.my()
         if (cancelled || owned.length === 0) return
-        setStoredBusinesses(
-          owned.map((item) => ({
-            id: item.id,
-            name: item.name,
-            role: item.role,
-          })),
-        )
         setBusinessId(owned[0]!.id)
       } catch {
         /* not signed in or no business yet */

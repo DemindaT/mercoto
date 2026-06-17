@@ -46,4 +46,35 @@ public static class MediaUrlHelper
             .Where(url => url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
+
+    public static string? ResolveBrandLogoUrl(string? url, MercotoSupabaseOptions? options = null)
+    {
+        var normalized = NormalizePublicUrl(url, options);
+        if (string.IsNullOrWhiteSpace(normalized))
+        {
+            return null;
+        }
+
+        if (normalized.StartsWith("data:", StringComparison.OrdinalIgnoreCase) ||
+            normalized.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+        {
+            return normalized;
+        }
+
+        return null;
+    }
+
+    public static string? ResolveBrandLogoFromPhotos(IEnumerable<string> photos, MercotoSupabaseOptions? options = null)
+    {
+        foreach (var photo in photos)
+        {
+            var resolved = ResolveBrandLogoUrl(photo, options);
+            if (!string.IsNullOrWhiteSpace(resolved))
+            {
+                return resolved;
+            }
+        }
+
+        return null;
+    }
 }

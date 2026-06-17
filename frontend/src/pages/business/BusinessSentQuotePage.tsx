@@ -1,11 +1,13 @@
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
-import { SentQuotePreview } from '../../components/business/quotes/SentQuotePreview'
+import { QuoteDocumentViewer } from '../../components/business/quotes/QuoteDocumentViewer'
+import { QuoteShareActions } from '../../components/business/quotes/QuoteShareActions'
 import { useApp } from '../../context/AppContext'
 import { useBusiness } from '../../context/BusinessContext'
 import { BUSINESS_DASHBOARD_PATH } from '../../data/business'
 import { isQuoteSent, mergePartnerQuotes } from '../../data/businessQuotes'
 import { mergeQuoteSources } from '../../lib/businessApiMappers'
+import { buildQuoteExportData } from '../../lib/quoteShare'
 import '../../business/business-quotes.css'
 
 export function BusinessSentQuotePage() {
@@ -39,6 +41,13 @@ export function BusinessSentQuotePage() {
     return <Navigate to={`${BUSINESS_DASHBOARD_PATH}/quotes/${quote.id}/build`} replace />
   }
 
+  const documentData = buildQuoteExportData(quote, {
+    name: profile?.name ?? quote.businessName,
+    logoUrl: profile?.logoUrl ?? quote.businessImageUrl,
+    addressLine: profile?.addressLine,
+    phone: profile?.phone,
+  })
+
   return (
     <div className="biz-quote-view-page">
       <div className="biz-quote-view-page__bar">
@@ -54,8 +63,17 @@ export function BusinessSentQuotePage() {
           Back
         </Link>
       </div>
-      <div className="biz-quote-view-page__content">
-        <SentQuotePreview quote={quote} workshopName={profile?.name ?? quote.businessName} />
+      <div className="biz-quote-view-page__content biz-quote-view-page__content--document">
+        <QuoteDocumentViewer
+          data={documentData}
+          title={`Quotation for ${quote.vehicleLabel}`}
+          className="biz-quote-view-page__document"
+        />
+        <QuoteShareActions
+          quote={quote}
+          workshopName={profile?.name ?? quote.businessName}
+          className="biz-quote-view-page__share"
+        />
       </div>
     </div>
   )

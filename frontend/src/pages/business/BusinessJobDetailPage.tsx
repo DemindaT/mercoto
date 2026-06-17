@@ -3,31 +3,22 @@ import { Link, useParams } from 'react-router-dom'
 import { ClipboardCheck, FileText } from 'lucide-react'
 import { FinalizeInvoiceModal } from '../../components/business/operations/FinalizeInvoiceModal'
 import { BUSINESS_DASHBOARD_PATH } from '../../data/business'
+import { usePartnerBooking } from '../../hooks/usePartnerBooking'
 import { useApp } from '../../context/AppContext'
-import { useBusiness } from '../../context/BusinessContext'
 import { DEMO_SUPPLEMENT } from '../../data/flows'
 import { formatPrice } from '../../data/catalog'
 import { formatEstimateRange } from '../../lib/businessBilling'
 
 export function BusinessJobDetailPage() {
   const { bookingId } = useParams<{ bookingId: string }>()
-  const { profile, appointments } = useBusiness()
+  const booking = usePartnerBooking(bookingId)
   const {
-    getBooking,
     pushTrackerEvent,
     pushSupplementToCustomer,
     advanceServicePhase,
     markReadyForQc,
     lockBookingInvoice,
   } = useApp()
-  const businessId = profile?.id ?? ''
-  const booking = bookingId
-    ? appointments.find((b) => b.id === bookingId && b.businessId === businessId) ??
-      (() => {
-        const local = getBooking(bookingId)
-        return local?.businessId === businessId ? local : undefined
-      })()
-    : undefined
   const [finalizeOpen, setFinalizeOpen] = useState(false)
 
   if (!booking) {

@@ -217,6 +217,7 @@ export function ForBusinessSetupPage() {
       {step === 5 && (
         <BusinessSetupServiceCenterPhoto
           photoUrls={draft.serviceCenterPhotoUrls}
+          logoUrl={draft.logoUrl}
           error={errors.serviceCenterPhotoUrls}
           onChange={(serviceCenterPhotoUrls) => {
             updateDraft({ serviceCenterPhotoUrls })
@@ -224,6 +225,7 @@ export function ForBusinessSetupPage() {
               setErrors((x) => ({ ...x, serviceCenterPhotoUrls: undefined }))
             }
           }}
+          onLogoChange={(logoUrl) => updateDraft({ logoUrl })}
         />
       )}
 
@@ -311,6 +313,14 @@ export function ForBusinessSetupPage() {
                 )}
               </>
             )}
+            <dt>Business logo</dt>
+            <dd>
+              {draft.logoUrl ? (
+                <img src={draft.logoUrl} alt="" className="bs-setup__review-logo" />
+              ) : (
+                '—'
+              )}
+            </dd>
             <dt>Service center photos</dt>
             <dd>
               {draft.serviceCenterPhotoUrls.length > 0 ? (

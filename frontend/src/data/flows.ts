@@ -155,9 +155,14 @@ export interface QuoteRequest {
     lineItems: { id: string; description: string; quantity: number; unitPrice: number }[]
     subtotal: number
     tax: number
+    taxRate?: number
+    discountAmount?: number
+    discountType?: 'fixed' | 'percent'
+    discountValue?: number
     grandTotal: number
     invoiceNotes?: string
     sentAt: string
+    validUntil?: string
   }
 }
 

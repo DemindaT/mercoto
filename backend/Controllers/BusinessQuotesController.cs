@@ -55,8 +55,9 @@ public class BusinessQuotesController(
             BidAmount = request.BidAmount,
             EstimateMin = request.EstimateMin,
             EstimateMax = request.EstimateMax,
-            Status = QuoteStatus.Pending,
+            Status = request.MarkAsSent ? QuoteStatus.Sent : QuoteStatus.Pending,
             PhotoUrlsJson = BusinessMappingExtensions.SerializeIncludes(request.PhotoUrls),
+            DigitalQuoteJson = BusinessMappingExtensions.SerializeDigitalQuote(request.DigitalQuote),
             LineItems = request.LineItems.Select(item => new BusinessQuoteLineItem
             {
                 Description = item.Description.Trim(),
@@ -67,14 +68,17 @@ public class BusinessQuotesController(
 
         await db.Quotes.AddAsync(quote, ct);
 
-        await db.Notifications.AddAsync(new BusinessNotification
+        if (request.NotifyInbox)
         {
-            BusinessId = businessId,
-            Type = "quote",
-            Title = "New quote request",
-            Body = quote.Description.Length > 140 ? quote.Description[..140] + "…" : quote.Description,
-            LinkPath = "/business/dashboard/quotes",
-        }, ct);
+            await db.Notifications.AddAsync(new BusinessNotification
+            {
+                BusinessId = businessId,
+                Type = "quote",
+                Title = "New quote request",
+                Body = quote.Description.Length > 140 ? quote.Description[..140] + "…" : quote.Description,
+                LinkPath = "/business/dashboard/quotes",
+            }, ct);
+        }
 
         await db.SaveChangesAsync(ct);
 
@@ -131,7 +135,13 @@ public class BusinessQuotesController(
         quote.EstimateMin = request.EstimateMin;
         quote.EstimateMax = request.EstimateMax;
         quote.PhotoUrlsJson = BusinessMappingExtensions.SerializeIncludes(request.PhotoUrls);
+        quote.DigitalQuoteJson = BusinessMappingExtensions.SerializeDigitalQuote(request.DigitalQuote);
         quote.UpdatedAtUtc = DateTime.UtcNow;
+
+        if (request.MarkAsSent && quote.Status is QuoteStatus.Pending)
+        {
+            quote.Status = QuoteStatus.Sent;
+        }
 
         await db.QuoteLineItems
             .Where(x => x.QuoteId == quote.Id)

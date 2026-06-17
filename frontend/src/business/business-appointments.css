@@ -371,21 +371,37 @@
   color: rgba(255, 255, 255, 0.38);
 }
 
+.biz-appts__status-filter {
+  flex: 0 1 12.5rem;
+  min-width: 12rem;
+  max-width: 100%;
+}
+
 .biz-appts__sort {
   margin-left: auto;
+  flex: 0 1 14rem;
+  min-width: 12rem;
+  max-width: 100%;
 }
 
 .biz-appts__sort-wrap {
   position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
 }
 
 .biz-appts__sort-select {
   appearance: none;
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   min-height: 2.85rem;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 0.75rem;
   background: rgba(255, 255, 255, 0.04);
-  padding: 0.65rem 2.35rem 0.65rem 2.5rem;
+  padding: 0.65rem 2.5rem 0.65rem 2.5rem;
   font-size: 0.9375rem;
   font-weight: 600;
   color: var(--biz-text);
@@ -402,6 +418,7 @@
   height: 1rem;
   transform: translateY(-50%);
   color: var(--biz-muted);
+  flex-shrink: 0;
 }
 
 .biz-appts__sort-icon {
@@ -409,7 +426,7 @@
 }
 
 .biz-appts__sort-chevron {
-  right: 0.85rem;
+  right: 0.75rem;
 }
 
 .biz-appts__groups {
@@ -480,6 +497,28 @@
 
 .biz-appts__row:hover {
   background: rgba(255, 255, 255, 0.03);
+}
+
+.biz-appts__row--inactive {
+  opacity: 0.48;
+  filter: saturate(0.65);
+}
+
+.biz-appts__row--inactive .biz-appts__time,
+.biz-appts__row--inactive .biz-appts__client-name,
+.biz-appts__row--inactive .biz-appts__service,
+.biz-appts__row--inactive .biz-appts__amount {
+  color: var(--biz-muted);
+}
+
+.biz-appts__row--inactive .biz-appts__client-meta,
+.biz-appts__row--inactive .biz-appts__staff {
+  color: rgba(255, 255, 255, 0.32);
+}
+
+.biz-appts__row--inactive:hover {
+  opacity: 0.58;
+  background: rgba(255, 255, 255, 0.02);
 }
 
 .biz-appts__time {
@@ -620,18 +659,24 @@
   }
 
   .biz-appts__date-filter,
+  .biz-appts__status-filter,
   .biz-appts__search {
     flex: 1 1 100%;
     min-width: 0;
+    max-width: 100%;
   }
 
   .biz-appts__sort {
     width: 100%;
     margin-left: 0;
+    flex: 1 1 100%;
+    min-width: 0;
+    max-width: 100%;
   }
 
   .biz-appts__sort-wrap,
   .biz-appts__sort-select {
     width: 100%;
+    max-width: 100%;
   }
 }

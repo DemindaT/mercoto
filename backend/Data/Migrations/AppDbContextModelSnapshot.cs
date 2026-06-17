@@ -107,6 +107,10 @@ namespace Mercoto.Api.Data.Migrations
                         .HasMaxLength(1024)
                         .HasColumnType("character varying(1024)");
 
+                    b.Property<string>("LogoUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -443,6 +447,10 @@ namespace Mercoto.Api.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(1200)
                         .HasColumnType("character varying(1200)");
+
+                    b.Property<string>("DigitalQuoteJson")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<decimal?>("EstimateMax")
                         .HasPrecision(18, 2)

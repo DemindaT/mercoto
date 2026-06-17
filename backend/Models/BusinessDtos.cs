@@ -158,6 +158,47 @@ public sealed class QuoteLineItemDto
     public decimal UnitPrice { get; set; }
 }
 
+public sealed class QuoteDigitalDetailsDto
+{
+    [MaxLength(40)]
+    public string? JobType { get; set; }
+
+    public decimal Subtotal { get; set; }
+    public decimal Tax { get; set; }
+    public decimal? TaxRate { get; set; }
+    public decimal DiscountAmount { get; set; }
+
+    [MaxLength(10)]
+    public string? DiscountType { get; set; }
+
+    public decimal? DiscountValue { get; set; }
+
+    [MaxLength(2000)]
+    public string? InvoiceNotes { get; set; }
+
+    public decimal GrandTotal { get; set; }
+    public DateTime? SentAtUtc { get; set; }
+    public DateTime? ValidUntilUtc { get; set; }
+
+    [MaxLength(2048)]
+    public string? BusinessLogoUrl { get; set; }
+
+    [MaxLength(300)]
+    public string? BusinessAddress { get; set; }
+
+    [MaxLength(120)]
+    public string? BusinessCity { get; set; }
+
+    [MaxLength(120)]
+    public string? BusinessDistrict { get; set; }
+
+    [MaxLength(30)]
+    public string? BusinessPhone { get; set; }
+
+    [MaxLength(300)]
+    public string? BusinessWebsite { get; set; }
+}
+
 public sealed class QuoteDto
 {
     public Guid Id { get; set; }
@@ -173,6 +214,7 @@ public sealed class QuoteDto
     public DateTime UpdatedAtUtc { get; set; }
     public List<string> PhotoUrls { get; set; } = [];
     public List<QuoteLineItemDto> LineItems { get; set; } = [];
+    public QuoteDigitalDetailsDto? DigitalQuote { get; set; }
 }
 
 public sealed class UpsertQuoteRequest
@@ -198,6 +240,34 @@ public sealed class UpsertQuoteRequest
     public List<string> PhotoUrls { get; set; } = [];
 
     public List<UpsertQuoteLineItemRequest> LineItems { get; set; } = [];
+
+    /// <summary>When true, quote is created already in Sent status (business-authored quotes).</summary>
+    public bool MarkAsSent { get; set; }
+
+    /// <summary>When false, skips the partner inbox notification (business-authored quotes).</summary>
+    public bool NotifyInbox { get; set; } = true;
+
+    public QuoteDigitalDetailsDto? DigitalQuote { get; set; }
+}
+
+public sealed class PublicQuoteDto
+{
+    public Guid Id { get; set; }
+    public string BusinessName { get; set; } = string.Empty;
+    public string? BusinessLogoUrl { get; set; }
+    public string BusinessAddress { get; set; } = string.Empty;
+    public string BusinessCity { get; set; } = string.Empty;
+    public string BusinessDistrict { get; set; } = string.Empty;
+    public string BusinessPhone { get; set; } = string.Empty;
+    public string BusinessWebsite { get; set; } = string.Empty;
+    public string? ClientName { get; set; }
+    public string VehicleLabel { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public decimal? BidAmount { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
+    public DateTime UpdatedAtUtc { get; set; }
+    public List<QuoteLineItemDto> LineItems { get; set; } = [];
+    public QuoteDigitalDetailsDto? DigitalQuote { get; set; }
 }
 
 public sealed class SubmitConsumerQuoteRequest

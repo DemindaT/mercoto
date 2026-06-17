@@ -111,6 +111,7 @@ export function BusinessSetupProvider({ children }: { children: ReactNode }) {
         openingHoursNote: formatOpeningHoursNote(merged.openingHours),
         googleMapsUrl: merged.googleMapsUrl.trim(),
         serviceCenterPhotoUrls: merged.serviceCenterPhotoUrls,
+        logoUrl: merged.logoUrl,
         completedAt: profile?.completedAt ?? new Date().toISOString(),
       }
 
@@ -125,6 +126,7 @@ export function BusinessSetupProvider({ children }: { children: ReactNode }) {
         primaryCategoryId: saved.primaryCategoryId,
         relatedCategoryIds: saved.relatedCategoryIds,
         photoUrls: saved.serviceCenterPhotoUrls,
+        logoUrl: saved.logoUrl || undefined,
         openingHours: saved.openingHours.map((day) => ({
           day: day.day,
           isOpen: day.isOpen,
@@ -152,6 +154,7 @@ export function BusinessSetupProvider({ children }: { children: ReactNode }) {
       openingHoursNote: formatOpeningHoursNote(draft.openingHours),
       googleMapsUrl: draft.googleMapsUrl.trim(),
       serviceCenterPhotoUrls: draft.serviceCenterPhotoUrls,
+      logoUrl: draft.logoUrl,
       completedAt: new Date().toISOString(),
     }
 
@@ -168,6 +171,7 @@ export function BusinessSetupProvider({ children }: { children: ReactNode }) {
       primaryCategoryId: saved.primaryCategoryId,
       relatedCategoryIds: saved.relatedCategoryIds,
       photoUrls: saved.serviceCenterPhotoUrls,
+      logoUrl: saved.logoUrl || undefined,
       openingHours: saved.openingHours.map((day) => ({
         day: day.day,
         isOpen: day.isOpen,

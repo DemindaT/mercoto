@@ -7,6 +7,7 @@ import { LoadingScreen } from '../../components/ui/LoadingScreen'
 import { OpeningHoursSelector } from '../../components/business/OpeningHoursSelector'
 import { BusinessProfileCategoryGrid } from '../../components/business/profile/BusinessProfileCategoryGrid'
 import { BusinessProfilePhotoGallery } from '../../components/business/profile/BusinessProfilePhotoGallery'
+import { BusinessProfileLogoUpload } from '../../components/business/profile/BusinessProfileLogoUpload'
 import { BUSINESS_DASHBOARD_PATH } from '../../data/business'
 import { useBusinessSetup } from '../../context/BusinessSetupContext'
 import {
@@ -64,6 +65,7 @@ export function BusinessStoreDetailPage() {
             serviceCenterPhotoUrls: remote.photoUrls?.length
               ? remote.photoUrls
               : localBase.serviceCenterPhotoUrls,
+            logoUrl: remote.logoUrl || localBase.logoUrl,
             openingHours: normalizeWeeklyOpeningHours(remote.openingHours),
           }),
         )
@@ -314,17 +316,38 @@ export function BusinessStoreDetailPage() {
                   <ImageIcon size={18} />
                 </span>
                 <div>
-                  <h2 className="biz-profile-card__title">Service center photos</h2>
+                  <h2 className="biz-profile-card__title">Brand & photos</h2>
                   <p className="biz-profile-card__subtitle">
-                    The first photo is your cover image — add clear exterior or interior shots.
+                    Upload your business logo and service center photos separately.
                   </p>
                 </div>
               </div>
-              <BusinessProfilePhotoGallery
-                businessId={storeId}
-                photoUrls={form.serviceCenterPhotoUrls}
-                onChange={(serviceCenterPhotoUrls) => patch({ serviceCenterPhotoUrls })}
-              />
+
+              <div className="biz-profile-media">
+                <div className="biz-profile-media__logo">
+                  <div className="biz-profile-media__label">
+                    <h3>Business logo</h3>
+                    <p>Shown on quotations, invoices, and your public profile.</p>
+                  </div>
+                  <BusinessProfileLogoUpload
+                    businessId={storeId}
+                    logoUrl={form.logoUrl}
+                    onChange={(logoUrl) => patch({ logoUrl })}
+                  />
+                </div>
+
+                <div className="biz-profile-media__photos">
+                  <div className="biz-profile-media__label">
+                    <h3>Service center photos</h3>
+                    <p>The first photo is your cover image — add clear exterior or interior shots.</p>
+                  </div>
+                  <BusinessProfilePhotoGallery
+                    businessId={storeId}
+                    photoUrls={form.serviceCenterPhotoUrls}
+                    onChange={(serviceCenterPhotoUrls) => patch({ serviceCenterPhotoUrls })}
+                  />
+                </div>
+              </div>
             </section>
 
             <section className="biz-profile-card biz-profile-card--wide">

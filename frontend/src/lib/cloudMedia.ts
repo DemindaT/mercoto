@@ -42,6 +42,41 @@ export async function uploadBusinessGalleryPhoto(
   return result.url
 }
 
+export async function uploadBusinessLogo(file: File, businessId: string): Promise<string> {
+  const result = await api.media.upload(file, `businesses/${businessId}/logo`, {
+    bucket: 'mercoto-business',
+    binding: {
+      entityType: 'business',
+      entityId: businessId,
+      field: 'logoUrl',
+      businessId,
+    },
+  })
+  return result.url
+}
+
+export async function replaceBusinessLogo(
+  file: File,
+  businessId: string,
+  existingUrl: string,
+): Promise<string> {
+  const result = await api.media.replace(
+    file,
+    `businesses/${businessId}/logo`,
+    existingUrl,
+    {
+      bucket: 'mercoto-business',
+      binding: {
+        entityType: 'business',
+        entityId: businessId,
+        field: 'logoUrl',
+        businessId,
+      },
+    },
+  )
+  return result.url
+}
+
 export async function replaceBusinessGalleryPhoto(
   file: File,
   businessId: string,

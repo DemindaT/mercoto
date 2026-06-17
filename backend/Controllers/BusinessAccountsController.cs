@@ -33,6 +33,7 @@ public class BusinessAccountsController(AppDbContext db, IOptions<MercotoSupabas
                 googleMapsUrl = x.Business.GoogleMapsUrl,
                 primaryCategoryId = x.Business.PrimaryCategory,
                 photoUrlsJson = x.Business.PhotoUrlsJson,
+                logoUrl = x.Business.LogoUrl,
             })
             .ToListAsync(ct);
 
@@ -50,6 +51,7 @@ public class BusinessAccountsController(AppDbContext db, IOptions<MercotoSupabas
             photoUrls = MediaUrlHelper.NormalizePhotoUrls(
                 BusinessMappingExtensions.DeserializeIncludes(x.photoUrlsJson),
                 supabaseOptions.Value),
+            logoUrl = MediaUrlHelper.ResolveBrandLogoUrl(x.logoUrl, supabaseOptions.Value),
         }));
     }
 

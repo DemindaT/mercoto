@@ -40,6 +40,9 @@ public sealed class UpdateBusinessProfileRequest
 
     public List<string>? PhotoUrls { get; set; }
 
+    [MaxLength(2048)]
+    public string? LogoUrl { get; set; }
+
     public List<OpeningHoursDayDto>? OpeningHours { get; set; }
 }
 
@@ -83,6 +86,7 @@ public class BusinessProfileController(
             photoUrls = MediaUrlHelper.NormalizePhotoUrls(
                 BusinessMappingExtensions.DeserializeIncludes(business.PhotoUrlsJson),
                 supabaseOptions.Value),
+            logoUrl = MediaUrlHelper.ResolveBrandLogoUrl(business.LogoUrl, supabaseOptions.Value),
             openingHours = OpeningHoursSerializer.Deserialize(business.OpeningHoursJson),
             serviceBayCount = business.ServiceBayCount,
             createdAtUtc = business.CreatedAtUtc,
@@ -146,6 +150,12 @@ public class BusinessProfileController(
             business.PhotoUrlsJson =
                 BusinessMappingExtensions.SerializeIncludes(request.PhotoUrls);
         }
+        if (request.LogoUrl is not null)
+        {
+            business.LogoUrl = string.IsNullOrWhiteSpace(request.LogoUrl)
+                ? null
+                : MediaUrlHelper.NormalizePublicUrl(request.LogoUrl.Trim(), supabaseOptions.Value);
+        }
         if (request.OpeningHours is not null)
         {
             business.OpeningHoursJson = OpeningHoursSerializer.Serialize(request.OpeningHours);
@@ -167,6 +177,7 @@ public class BusinessProfileController(
             photoUrls = MediaUrlHelper.NormalizePhotoUrls(
                 BusinessMappingExtensions.DeserializeIncludes(business.PhotoUrlsJson),
                 supabaseOptions.Value),
+            logoUrl = MediaUrlHelper.ResolveBrandLogoUrl(business.LogoUrl, supabaseOptions.Value),
             openingHours = OpeningHoursSerializer.Deserialize(business.OpeningHoursJson),
             serviceBayCount = business.ServiceBayCount,
         });

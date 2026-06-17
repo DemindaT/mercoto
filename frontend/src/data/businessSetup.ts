@@ -8,6 +8,7 @@ import {
   type WeeklyOpeningHours,
 } from './openingHours'
 import { validateGoogleMapsUrl } from '../lib/businessSetupMaps'
+import { normalizeMediaUrl } from '../lib/cloudMedia'
 import type { LucideIcon } from 'lucide-react'
 import {
   Activity,
@@ -114,6 +115,7 @@ export type BusinessSetupDraft = {
   district: string
   city: string
   serviceCenterPhotoUrls: string[]
+  logoUrl: string
   referralSource: ReferralSourceId | ''
   phone: string
   openingHours: WeeklyOpeningHours
@@ -132,6 +134,7 @@ export const EMPTY_BUSINESS_SETUP: BusinessSetupDraft = {
   district: '',
   city: '',
   serviceCenterPhotoUrls: [],
+  logoUrl: '',
   referralSource: '',
   phone: '',
   openingHours: createDefaultWeeklyOpeningHours(),
@@ -265,6 +268,7 @@ export function normalizeBusinessSetupDraft(
       ? base.relatedCategoryIds.slice(0, MAX_RELATED_CATEGORIES)
       : [],
     serviceCenterPhotoUrls: serviceCenterPhotoUrls.slice(0, MAX_SERVICE_CENTER_PHOTOS),
+    logoUrl: normalizeMediaUrl(typeof base.logoUrl === 'string' ? base.logoUrl : ''),
     openingHours,
     openingHoursNote,
   }
